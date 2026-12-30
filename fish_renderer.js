@@ -887,6 +887,8 @@
         bubble: createBubbleSprite(),
         netCyan: createNetSprite("#a8f8ff", "rgba(215, 250, 255, 0.82)", "rgba(85, 225, 255, 0.25)"),
         netGold: createNetSprite("#ffe885", "rgba(255, 240, 175, 0.85)", "rgba(255, 198, 52, 0.26)"),
+        netCoral: createNetSprite("#ff8f9e", "rgba(255, 225, 232, 0.85)", "rgba(255, 95, 120, 0.26)"),
+        netGreen: createNetSprite("#75f5ba", "rgba(215, 255, 236, 0.85)", "rgba(65, 225, 150, 0.26)"),
         netRainbow: createNetSprite("#ff9cf5", "rgba(255, 245, 255, 0.9)", "rgba(210, 120, 255, 0.28)"),
         glowGold: createGlowSprite("rgba(255,242,160,0.85)", "rgba(255,190,40,0.32)", 128),
         glowCyan: createGlowSprite("rgba(155,248,255,0.82)", "rgba(65,195,255,0.28)", 128),
@@ -1007,6 +1009,28 @@
     },
 
     drawStageBackground(ctx, W, H, stage, prevStage, transitionProg, time, quality, bgFishList, bubbles, feverActive) {
+      const isUltra = quality === "ultra";
+      const isLight = quality === "light" || isUltra;
+
+      if (isUltra) {
+        // 超軽量モード：単一グラデーション塗りつぶしのみ（背景キャッシュ拡大やクロスフェード省略）
+        const ugrad = ctx.createLinearGradient(0, 0, 0, H);
+        ugrad.addColorStop(0, stage.palette.top);
+        ugrad.addColorStop(1, stage.palette.bottom);
+        ctx.fillStyle = ugrad;
+        ctx.fillRect(0, 0, W, H);
+        if (feverActive) {
+          ctx.fillStyle = "rgba(255, 210, 60, 0.14)";
+          ctx.fillRect(0, 0, W, H);
+        }
+        for (let i = 0; i < Math.min(6, bubbles.length); i++) {
+          const b = bubbles[i];
+          ctx.fillStyle = "rgba(200,245,255,0.22)";
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.7, 0, TWO_PI); ctx.fill();
+        }
+        return;
+      }
+
       const bgCur = this.getStageBg(stage);
       if (prevStage && transitionProg < 1) {
         ctx.drawImage(this.getStageBg(prevStage), 0, 0, W, H);
@@ -1016,28 +1040,26 @@
         ctx.drawImage(bgCur, 0, 0, W, H);
       }
 
-      // FEVER 黄金空間演出
       if (feverActive) {
-        const fg = ctx.createRadialGradient(W / 2, H * 0.35, 80, W / 2, H * 0.45, W * 0.7);
+        const fg = ctx.createRadialGradient(W / 2, H * 0.35, 110, W / 2, H * 0.45, W * 0.65);
         fg.addColorStop(0, "rgba(255, 215, 65, 0.24)");
         fg.addColorStop(0.6, "rgba(255, 110, 40, 0.10)");
         fg.addColorStop(1, "rgba(255, 60, 180, 0.08)");
         ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
       }
 
-      const isLight = quality === "light";
-      const shaftCount = isLight ? 2 : 5;
+      const shaftCount = isLight ? 2 : 6;
       ctx.save();
       for (let i = 0; i < shaftCount; i++) {
-        const sx = 140 + i * (W / shaftCount) + Math.sin(time * 0.4 + i * 1.4) * 38;
-        const sw = 85 + (i % 2) * 50;
-        const grad = ctx.createLinearGradient(sx, 0, sx + 140, H * 0.85);
+        const sx = 120 + i * (W / shaftCount) + Math.sin(time * 0.4 + i * 1.4) * 52;
+        const sw = 120 + (i % 2) * 70;
+        const grad = ctx.createLinearGradient(sx, 0, sx + 190, H * 0.85);
         grad.addColorStop(0, feverActive ? "rgba(255, 232, 110, 0.20)" : stage.palette.shaft);
         grad.addColorStop(1, "rgba(255,255,255,0)");
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.moveTo(sx - sw / 2, 0); ctx.lineTo(sx + sw / 2, 0);
-        ctx.lineTo(sx + sw * 1.5 + 110, H * 0.9); ctx.lineTo(sx - sw * 0.2 + 95, H * 0.9);
+        ctx.lineTo(sx + sw * 1.5 + 140, H * 0.9); ctx.lineTo(sx - sw * 0.2 + 120, H * 0.9);
         ctx.closePath(); ctx.fill();
       }
       ctx.restore();
@@ -1045,14 +1067,14 @@
       if (!isLight) {
         ctx.save();
         const isKelp = stage.ambientType === "kelp";
-        const count = isKelp ? 9 : 4;
+        const count = isKelp ? 11 : 5;
         for (let i = 0; i < count; i++) {
-          const baseX = isKelp ? 50 + i * 146 : 60 + i * 380;
-          const sway = Math.sin(time * 1.2 + i * 1.1) * 18;
-          ctx.strokeStyle = isKelp ? "rgba(38, 165, 118, 0.26)" : hexToRgba(stage.palette.accent, 0.16);
-          ctx.lineWidth = isKelp ? 10 : 7; ctx.lineCap = "round";
-          ctx.beginPath(); ctx.moveTo(baseX, H + 6);
-          ctx.quadraticCurveTo(baseX + sway, H - 90, baseX - sway * 0.6, H - (isKelp ? 220 : 120)); ctx.stroke();
+          const baseX = (W / (count + 0.5)) * (i + 0.7);
+          const sway = Math.sin(time * 1.2 + i * 1.1) * 24;
+          ctx.strokeStyle = isKelp ? "rgba(38, 165, 118, 0.24)" : hexToRgba(stage.palette.accent, 0.15);
+          ctx.lineWidth = isKelp ? 12 : 8; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(baseX, H + 8);
+          ctx.quadraticCurveTo(baseX + sway, H - 125, baseX - sway * 0.6, H - (isKelp ? 300 : 165)); ctx.stroke();
         }
         ctx.restore();
 
@@ -1095,13 +1117,14 @@
     drawFish(ctx, fish, quality, time) {
       const spec = fish.spec;
       const mode = spec.swimMode;
-      const isLight = quality === "light";
+      const isUltra = quality === "ultra";
+      const isLight = quality === "light" || isUltra;
 
       ctx.save();
       ctx.translate(fish.x, fish.y);
 
       // 連続ヒット時の擬似煽り波紋オーラ（激アツ感）
-      if (spec.category === "boss" && fish.hits >= 2 && !fish.inThumb) {
+      if (!isUltra && spec.category === "boss" && fish.hits >= 2 && !fish.inThumb) {
         const hot = fish.hits >= 5;
         const p = (time * (hot ? 4.2 : 2.5)) % 1;
         ctx.save();
@@ -1113,20 +1136,20 @@
         ctx.restore();
       }
 
-      if (!fish.inThumb) {
+      if (!isUltra && !fish.inThumb) {
         ctx.save(); ctx.translate(8, 16); ctx.globalAlpha = 0.22; ctx.fillStyle = "#010812";
         ctx.beginPath(); ctx.ellipse(0, 0, spec.radius * 0.85, spec.radius * 0.4, 0, 0, TWO_PI); ctx.fill();
         ctx.restore();
       }
 
-      if (spec.category === "boss" && !fish.inThumb) {
+      if (!isUltra && spec.category === "boss" && !fish.inThumb) {
         const glow = (spec.id === "golden_whale" || spec.id === "coelacanth") ? this.caches.glowGold
           : (spec.id === "kraken" || spec.id === "giant_squid" || spec.id === "megalodon") ? this.caches.glowViolet
           : this.caches.glowCyan;
         const gs = spec.drawW * 1.15;
         ctx.save(); ctx.globalAlpha = 0.3 + Math.sin(time * 3 + fish.phase) * 0.08;
         ctx.drawImage(glow, -gs / 2, -gs / 2, gs, gs); ctx.restore();
-      } else if (spec.category === "special" && !fish.inThumb) {
+      } else if (!isUltra && spec.category === "special" && !fish.inThumb) {
         const glow = (spec.id === "bomb_crab") ? this.caches.glowRed
           : (spec.id === "thunder_jelly" || spec.id === "laser_fish") ? this.caches.glowCyan
           : (spec.id === "fever_fish") ? this.caches.glowGold : this.caches.glowViolet;
@@ -1154,14 +1177,20 @@
         ctx.scale(puff, puff);
       }
 
-      if (fish.frozen) {
-        ctx.filter = "hue-rotate(15deg) saturate(0.75) brightness(1.18)";
-      } else if (fish.hitFlash > 0) {
-        ctx.filter = "brightness(1.65)";
+      if (!isUltra) {
+        if (fish.frozen) ctx.filter = "hue-rotate(15deg) saturate(0.75) brightness(1.18)";
+        else if (fish.hitFlash > 0) ctx.filter = "brightness(1.65)";
       }
 
       if (mode === "body_wave") {
-        this._drawSlitBodyWave(ctx, spec, fish.phase, isLight, time, fish.inThumb);
+        if (isUltra) {
+          // 超軽量：スリット分割なしで1回のdrawImage＋軽い揺れのみ
+          const entry = this.getBodySprite(spec);
+          ctx.rotate(Math.sin(fish.phase * 1.4) * 0.08);
+          ctx.drawImage(entry.canvas, -entry.drawW / 2, -entry.drawH / 2, entry.drawW, entry.drawH);
+        } else {
+          this._drawSlitBodyWave(ctx, spec, fish.phase, isLight, time, fish.inThumb);
+        }
       } else if (mode === "seahorse") { this._drawSeahorse(ctx, spec, fish.phase); }
       else if (mode === "turtle") { this._drawTurtle(ctx, spec, fish.phase); }
       else if (mode === "manta") { this._drawManta(ctx, spec, fish.phase); }
@@ -1179,7 +1208,7 @@
       else if (mode === "leviathan") { this._drawLeviathan(ctx, spec, fish.phase, time); }
       else if (mode === "blackhole") { this._drawBlackholeJelly(ctx, spec, fish.phase, time); }
 
-      ctx.filter = "none";
+      if (!isUltra) ctx.filter = "none";
 
       if (fish.hitFlash > 0 && !fish.inThumb) {
         ctx.save();
@@ -1601,7 +1630,16 @@
       if (isPlayer) { baseG.addColorStop(0, "#5078a0"); baseG.addColorStop(0.65, "#193556"); baseG.addColorStop(1, "#091729"); }
       else { baseG.addColorStop(0, "#3d556b"); baseG.addColorStop(1, "#122130"); }
       ctx.fillStyle = baseG; ctx.fill();
-      ctx.lineWidth = isPlayer ? 3 : 2; ctx.strokeStyle = isPlayer ? "#ffd866" : "rgba(130,185,215,0.48)"; ctx.stroke();
+      const pCol = turret.color || "#ffd866";
+      ctx.lineWidth = isPlayer ? 3.5 : 2; ctx.strokeStyle = isPlayer ? pCol : "rgba(130,185,215,0.48)"; ctx.stroke();
+      if (isPlayer && turret.isSelfOnline) {
+        ctx.save();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, 58, 0, TWO_PI); ctx.stroke();
+        ctx.restore();
+      }
 
       ctx.rotate(turret.angle + Math.PI / 2);
       const rec = turret.recoil || 0;
@@ -1631,13 +1669,17 @@
         ctx.beginPath(); ctx.arc(0, -(tier >= 3 ? 68 : 54) + rec, isPlayer ? 18 : 9, 0, TWO_PI); ctx.fill(); ctx.restore();
       }
       ctx.beginPath(); ctx.arc(0, 0, isPlayer ? 18 : 11, 0, TWO_PI);
-      ctx.fillStyle = isPlayer ? "#ffcb42" : "#5e8aa8"; ctx.fill();
+      ctx.fillStyle = isPlayer ? (turret.color || "#ffcb42") : "#5e8aa8"; ctx.fill();
       ctx.strokeStyle = "#fff6cf"; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
 
-      if (!isPlayer) {
-        ctx.save(); ctx.font = "700 10px sans-serif"; ctx.fillStyle = "rgba(210,236,255,0.68)";
-        ctx.textAlign = "center"; ctx.fillText(turret.label, turret.x, turret.y + (turret.y < 100 ? 42 : -36)); ctx.restore();
+      if (turret.label) {
+        ctx.save(); ctx.font = isPlayer ? "900 14px sans-serif" : "700 11px sans-serif";
+        ctx.fillStyle = isPlayer ? (turret.color || "#fff") : "rgba(210,236,255,0.68)";
+        ctx.textAlign = "center";
+        const dispLabel = turret.displayName || turret.label;
+        ctx.fillText(dispLabel, turret.x, turret.y + (turret.y < 120 ? 68 : -58));
+        ctx.restore();
       }
     },
 
@@ -1645,13 +1687,14 @@
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
       if (b.owner === "player") {
         const tier = b.bet >= 50 ? 4 : b.bet >= 20 ? 3 : b.bet >= 5 ? 2 : 1;
-        const r = 6 + tier * 2.1;
-        ctx.fillStyle = tier >= 4 ? "rgba(255,110,235,0.34)" : tier === 3 ? "rgba(255,212,65,0.35)" : "rgba(95,235,255,0.34)";
+        const r = 6 + tier * 2.2;
+        const col = b.color || (tier >= 4 ? "#ff9ef5" : tier === 3 ? "#ffe05c" : "#70f2ff");
+        ctx.fillStyle = hexToRgba(col, 0.34);
         ctx.beginPath(); ctx.ellipse(-12, 0, 18 + tier * 2, r * 0.85, 0, 0, TWO_PI); ctx.fill();
         const bg = ctx.createRadialGradient(2, 0, 1, 0, 0, r);
         bg.addColorStop(0, "#ffffff");
-        bg.addColorStop(0.45, tier >= 4 ? "#ff9ef5" : tier === 3 ? "#ffe05c" : "#70f2ff");
-        bg.addColorStop(1, tier >= 4 ? "#8e34ff" : tier === 3 ? "#e87800" : "#1e7eff");
+        bg.addColorStop(0.5, col);
+        bg.addColorStop(1, tier >= 4 ? "#6c24b5" : "#0f4e8c");
         ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.32, r * 0.92, 0, 0, TWO_PI); ctx.fill();
       } else {
         ctx.globalAlpha = 0.56; ctx.fillStyle = "#8ec8e8";
@@ -1663,6 +1706,7 @@
     // 大型網の実サイズと一致する豪華メッシュ描画
     drawNet(ctx, net) {
       const sprite = net.owner !== "player" ? this.caches.netCyan
+        : (net.netKey && this.caches[net.netKey]) ? this.caches[net.netKey]
         : net.bet >= 50 ? this.caches.netRainbow
         : net.bet >= 10 ? this.caches.netGold : this.caches.netCyan;
       const prog = Math.min(1, net.age / net.life);
@@ -1676,7 +1720,7 @@
     },
 
     // 6段階レーザービーム（反射・螺旋・虹Ω OVERDRIVE）
-    drawLaserBeam(ctx, beam, time) {
+    drawLaserBeam(ctx, beam, time, quality) {
       const t = beam.tierObj;
       const remain = Math.max(0, 1 - beam.age / beam.duration);
       const fade = beam.age < 0.1 ? beam.age / 0.1 : Math.min(1, remain * 4);
@@ -1698,7 +1742,7 @@
         ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 90 + p * 180, 0, TWO_PI); ctx.fill();
         ctx.restore();
         ctx.textAlign = "center"; ctx.font = "900 42px sans-serif";
-        ctx.fillStyle = "#fff59e"; ctx.shadowColor = "#ff4de0"; ctx.shadowBlur = 22;
+        ctx.fillStyle = "#fff59e"; if (quality !== "ultra") { ctx.shadowColor = "#ff4de0"; ctx.shadowBlur = 22; }
         ctx.fillText("Ω OVERDRIVE 10,000%!", FH.LOGICAL_WIDTH / 2, FH.LOGICAL_HEIGHT / 2 - 40);
         ctx.restore();
         return;
