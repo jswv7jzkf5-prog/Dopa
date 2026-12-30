@@ -1,0 +1,156 @@
+/* フィッシュハンター Web — localStorage セーブ・復旧・図鑑管理 */
+(function (global) {
+  "use strict";
+  const FH = (global.FH = global.FH || {});
+  const SAVE_KEY = "fish_hunter_web_save_v2";
+
+  function createDefaultSave() {
+    const dex = {};
+    FH.FISH_SPECS.forEach((s) => {
+      dex[s.id] = { discovered: false, caught: 0, bestRouletteMult: 0 };
+    });
+    return {
+      version: 2,
+      medals: FH.INITIAL_MEDALS,
+      bestSingleWin: 0,
+      totalCaught: 0,
+      visitedStages: ["coral_reef"],
+      betIndex: FH.DEFAULT_BET_INDEX,
+      settings: {
+        rtpMode: "normal",
+        cpuCount: 2,
+        quality: "standard",
+        muted: false,
+        autoFire: false
+      },
+      dex: dex
+    };
+  }
+
+  function sanitizeSave(raw) {
+    const def = createDefaultSave();
+    if (!raw || typeof raw !== "object") return def;
+
+    const out = Object.assign({}, def);
+    out.medals = Number.isFinite(raw.medals) && raw.medals >= 0 ? Math.floor(raw.medals) : def.medals;
+    out.bestSingleWin = Number.isFinite(raw.bestSingleWin) && raw.bestSingleWin >= 0 ? Math.floor(raw.bestSingleWin) : 0;
+    out.totalCaught = Number.isFinite(raw.totalCaught) && raw.totalCaught >= 0 ? Math.floor(raw.totalCaught) : 0;
+
+    if (Number.isInteger(raw.betIndex) && raw.betIndex >= 0 && raw.betIndex < FH.BET_STEPS.length) {
+      out.betIndex = raw.betIndex;
+    }
+
+    if (Array.isArray(raw.visitedStages)) {
+      const validIds = new Set(FH.STAGES.map((st) => st.id));
+      const cleanStages = Array.from(new Set(raw.visitedStages.filter((id) => validIds.has(id))));
+      out.visitedStages = cleanStages.length > 0 ? cleanStages : ["coral_reef"];
+    }
+
+    if (raw.settings && typeof raw.settings === "object") {
+      const s = raw.settings;
+      if (FH.RTP_MODES[s.rtpMode]) out.settings.rtpMode = s.rtpMode;
+      if (Number.isInteger(s.cpuCount) && s.cpuCount >= 0 && s.cpuCount <= 3) out.settings.cpuCount = s.cpuCount;
+      if (s.quality === "standard" || s.quality === "light") out.settings.quality = s.quality;
+      if (typeof s.muted === "boolean") out.settings.muted = s.muted;
+      if (typeof s.autoFire === "boolean") out.settings.autoFire = s.autoFire;
+    }
+
+    // 図鑑キー補完（将来の魚追加や旧データ復旧にも対応）
+    const cleanDex = {};
+    FH.FISH_SPECS.forEach((spec) => {
+      const entry = raw.dex && raw.dex[spec.id];
+      cleanDex[spec.id] = {
+        discovered: !!(entry && (entry.discovered || entry.caught > 0)),
+        caught: entry && Number.isFinite(entry.caught) && entry.caught >= 0 ? Math.floor(entry.caught) : 0,
+        bestRouletteMult: entry && Number.isFinite(entry.bestRouletteMult) && entry.bestRouletteMult >= 0 ? Math.floor(entry.bestRouletteMult) : 0
+      };
+    });
+    out.dex = cleanDex;
+
+    return out;
+  }
+
+  let current = null;
+  let dirty = false;
+  let lastSaveMs = 0;
+
+  FH.Storage = {
+    load() {
+      try {
+        const text = global.localStorage.getItem(SAVE_KEY);
+        if (!text) {
+          current = createDefaultSave();
+          return current;
+        }
+        const parsed = JSON.parse(text);
+        current = sanitizeSave(parsed);
+      } catch (_err) {
+        current = createDefaultSave();
+      }
+      return current;
+    },
+
+    get() {
+      if (!current) this.load();
+      return current;
+    },
+
+    markDirty() {
+      dirty = true;
+    },
+
+    flush(force) {
+      if (!current) return;
+      const now = Date.now();
+      if (!force && (!dirty || now - lastSaveMs < 1500)) return;
+      dirty = false;
+      lastSaveMs = now;
+      try {
+        global.localStorage.setItem(SAVE_KEY, JSON.stringify(current));
+      } catch (_err) {
+        // 容量制限やプライベートモードでは無視
+      }
+    },
+
+    recordCatch(fishId, winMedals, rouletteMult) {
+      const data = this.get();
+      data.totalCaught += 1;
+      if (winMedals > data.bestSingleWin) {
+        data.bestSingleWin = winMedals;
+      }
+      const entry = data.dex[fishId];
+      if (entry) {
+        entry.discovered = true;
+        entry.caught += 1;
+        if (rouletteMult && rouletteMult > entry.bestRouletteMult) {
+          entry.bestRouletteMult = rouletteMult;
+        }
+      }
+      this.markDirty();
+    },
+
+    recordStageVisit(stageId) {
+      const data = this.get();
+      if (!data.visitedStages.includes(stageId)) {
+        data.visitedStages.push(stageId);
+        this.markDirty();
+      }
+    },
+
+    getDiscoveredCount() {
+      const data = this.get();
+      let c = 0;
+      FH.FISH_SPECS.forEach((s) => {
+        if (data.dex[s.id] && data.dex[s.id].discovered) c++;
+      });
+      return c;
+    },
+
+    reset() {
+      current = createDefaultSave();
+      dirty = true;
+      this.flush(true);
+      return current;
+    }
+  };
+})(window);

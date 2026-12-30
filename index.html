@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#031224" />
+  <title>フィッシュハンター Web</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="appRoot" class="app-root">
+    <!-- 16:9 ステージラッパー -->
+    <div id="stageFrame" class="stage-frame">
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="フィッシュハンター ゲーム画面"></canvas>
+
+      <!-- 上部スリムHUD -->
+      <header id="hudTop" class="hud-top">
+        <div class="hud-left-group">
+          <div class="medal-badge" aria-live="polite">
+            <span class="coin-icon" aria-hidden="true"></span>
+            <span class="medal-label">MEDAL</span>
+            <span id="medalValue" class="medal-value">500</span>
+          </div>
+          <button id="refillBtn" class="hud-pill refill-pill hidden" type="button" title="メダル不足時に無料補充">
+            +300 補充
+          </button>
+        </div>
+
+        <div id="stageBadge" class="stage-badge" aria-live="polite">
+          <div class="stage-badge-top">
+            <span id="stageNameText" class="stage-name">1. サンゴの浅瀬</span>
+            <span id="phasePill" class="phase-pill phase-rush">開幕ラッシュ</span>
+          </div>
+          <div class="stage-progress-track">
+            <div id="stageProgressBar" class="stage-progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="hud-right-group">
+          <button id="autoFireBtn" class="hud-btn" type="button" aria-pressed="false" title="オート連射切替">
+            連射 <span id="autoFireState" class="btn-state">OFF</span>
+          </button>
+          <button id="lockOnBtn" class="hud-btn" type="button" aria-pressed="false" title="ロックオン切替 (L)">
+            ロック <span id="lockOnState" class="btn-state">OFF</span>
+          </button>
+          <button id="encyclopediaBtn" class="hud-btn" type="button" title="全30種の魚図鑑">
+            図鑑 <span id="dexCount" class="btn-count">0/30</span>
+          </button>
+          <button id="settingsBtn" class="hud-btn icon-btn" type="button" title="設定">
+            設定
+          </button>
+        </div>
+      </header>
+
+      <!-- 縦画面推奨ガイド（操作を完全にはロックしない控えめバナー） -->
+      <div id="portraitHint" class="portrait-hint" aria-hidden="true">
+        <div class="portrait-hint-inner">
+          <span class="rotate-icon" aria-hidden="true">↻</span>
+          横画面で遊ぶと快適だよ（このままでも操作OK）
+        </div>
+      </div>
+
+      <!-- 凍結・レーザーなどの状態チップ -->
+      <div id="statusChips" class="status-chips">
+        <div id="freezeChip" class="status-chip freeze-chip hidden">
+          ❄ 氷結中 <span id="freezeTimerText">5.0s</span>
+        </div>
+        <div id="laserReadyChip" class="status-chip laser-chip hidden">
+          ⚡ レーザー発射待機中！狙ってタップ
+        </div>
+      </div>
+
+      <!-- 下部コントロールHUD -->
+      <div id="hudBottom" class="hud-bottom">
+        <!-- 左下：貫通レーザーゲージ -->
+        <div class="laser-panel">
+          <button id="laserBtn" class="laser-btn" type="button" disabled title="ゲージ100%で極太貫通レーザー発射">
+            <span class="laser-title">LASER</span>
+            <div class="laser-track">
+              <div id="laserBarFill" class="laser-fill" style="width:0%"></div>
+            </div>
+            <span id="laserPctText" class="laser-pct">0%</span>
+          </button>
+        </div>
+
+        <!-- 中央：砲台両脇 BET - / + -->
+        <div class="bet-controls">
+          <button id="betMinusBtn" class="bet-btn" type="button" aria-label="BETを下げる">−</button>
+          <div class="bet-display">
+            <span class="bet-caption">BET</span>
+            <span id="betValue" class="bet-value">5</span>
+          </div>
+          <button id="betPlusBtn" class="bet-btn" type="button" aria-label="BETを上げる">＋</button>
+        </div>
+
+        <!-- 右下：ミニ操作ヒント / ミュート -->
+        <div class="bottom-right-panel">
+          <button id="muteQuickBtn" class="hud-btn mute-quick-btn" type="button" aria-pressed="false" title="サウンド切替">
+            🔊 ON
+          </button>
+          <div class="hotkey-hint">Space:撃つ / Q,E:BET / L:ロック</div>
+        </div>
+      </div>
+
+      <!-- タイトル・音声アンロックオーバーレイ -->
+      <div id="titleOverlay" class="title-overlay">
+        <div class="title-card">
+          <div class="title-sub">ARCADE MEDAL GAME</div>
+          <h1 class="title-logo">フィッシュハンター</h1>
+          <p class="title-desc">
+            全5ステージ × 3段階ウェーブ × 全30種の海洋生物。<br />
+            大物を仕留めて豪華サスペンスルーレットを回そう！
+          </p>
+          <div class="title-meta-row">
+            <span>所持メダル: <strong id="titleMedalText">500</strong></span>
+            <span>発見図鑑: <strong id="titleDexText">0 / 30</strong></span>
+          </div>
+          <button id="startBtn" class="start-btn" type="button">ゲームスタート</button>
+          <div class="title-note">※スタート押下で音声エンジンが有効になります（設定から消音可）</div>
+        </div>
+      </div>
+
+      <!-- 設定モーダル -->
+      <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="modal-panel settings-panel">
+          <div class="modal-header">
+            <h2 id="settingsTitle">設定・統計</h2>
+            <button id="closeSettingsBtn" class="modal-close" type="button" aria-label="閉じる">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">還元率（RTPモード）</div>
+                <div class="setting-sub">長期的な捕獲期待値バランス</div>
+              </div>
+              <div class="segmented" id="rtpGroup">
+                <button type="button" data-rtp="hard">激辛 85%</button>
+                <button type="button" data-rtp="normal">標準 92%</button>
+                <button type="button" data-rtp="sweet">甘口 105%</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">CPU砲台（雰囲気再現）</div>
+                <div class="setting-sub">メダル増減には影響しません</div>
+              </div>
+              <div class="segmented" id="cpuGroup">
+                <button type="button" data-cpu="0">OFF</button>
+                <button type="button" data-cpu="1">1台</button>
+                <button type="button" data-cpu="2">2台</button>
+                <button type="button" data-cpu="3">3台</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">描画品質</div>
+                <div class="setting-sub">スマホで重い場合は「軽量」推奨</div>
+              </div>
+              <div class="segmented" id="qualityGroup">
+                <button type="button" data-quality="standard">標準</button>
+                <button type="button" data-quality="light">軽量</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">サウンド</div>
+                <div class="setting-sub">効果音・ステージ環境音</div>
+              </div>
+              <div class="segmented" id="soundGroup">
+                <button type="button" data-muted="false">ON</button>
+                <button type="button" data-muted="true">ミュート</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">ステージ動作確認</div>
+                <div class="setting-sub">切替演出と開幕ラッシュを今すぐ確認</div>
+              </div>
+              <button id="nextStageNowBtn" class="action-btn" type="button">次のステージへ切替</button>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-box">
+                <span class="stat-k">最高単発獲得</span>
+                <span id="statBestWin" class="stat-v">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-k">総捕獲数</span>
+                <span id="statTotalCaught" class="stat-v">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-k">到達ステージ</span>
+                <span id="statVisitedStages" class="stat-v">1 / 5</span>
+              </div>
+            </div>
+
+            <div class="danger-zone">
+              <button id="refillInSettingsBtn" class="action-btn secondary" type="button">メダル無料補充 (+300)</button>
+              <button id="resetSaveBtn" class="action-btn danger" type="button">セーブ初期化</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 全30種 魚図鑑モーダル -->
+      <div id="encyclopediaModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dexTitle">
+        <div class="modal-panel dex-panel">
+          <div class="modal-header">
+            <div>
+              <h2 id="dexTitle">海洋生物図鑑（全30種）</h2>
+              <div id="dexSummaryText" class="dex-summary">発見 0 / 30 ・ 総捕獲 0</div>
+            </div>
+            <button id="closeDexBtn" class="modal-close" type="button" aria-label="閉じる">✕</button>
+          </div>
+          <div class="dex-tabs" id="dexTabs" role="tablist">
+            <button type="button" class="dex-tab active" data-cat="all">すべて (30)</button>
+            <button type="button" class="dex-tab" data-cat="small">小魚 (11)</button>
+            <button type="button" class="dex-tab" data-cat="medium">中型 (10)</button>
+            <button type="button" class="dex-tab" data-cat="boss">大物 (6)</button>
+            <button type="button" class="dex-tab" data-cat="special">特殊 (3)</button>
+          </div>
+          <div id="dexGrid" class="dex-grid"></div>
+        </div>
+      </div>
+
+      <!-- 初期化確認インアプリモーダル -->
+      <div id="confirmResetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-panel confirm-panel">
+          <h3>セーブデータを初期化しますか？</h3>
+          <p>メダル・図鑑・最高記録がすべてリセットされ、初期500枚に戻ります。</p>
+          <div class="confirm-actions">
+            <button id="cancelResetBtn" class="action-btn secondary" type="button">やめる</button>
+            <button id="confirmResetBtn" class="action-btn danger" type="button">初期化する</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 指定順ロード（ES Modules不使用・file://互換） -->
+  <script src="config.js"></script>
+  <script src="storage.js"></script>
+  <script src="audio.js"></script>
+  <script src="fish_renderer.js"></script>
+  <script src="roulette.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
