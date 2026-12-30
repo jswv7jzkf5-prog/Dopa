@@ -1,29 +1,28 @@
-/* フィッシュハンター Web Online — ワイド1920x1080・ローカル＆オンラインPeerJS最大4人・5難易度・レーザー・超軽量 */
+/* ギョ〜転！ガッポリすし Web — 全36種・動的18ポケット・マルチセット判定・お好み盛・オンライン4人・メダル共有 */
 (function (global) {
   "use strict";
-  const FH = (global.FH = global.FH || {});
-  const W = FH.LOGICAL_WIDTH;
-  const H = FH.LOGICAL_HEIGHT;
-  const TWO_PI = Math.PI * 2;
+  const GS = (global.GS = global.GS || {});
 
-  const canvas = document.getElementById("gameCanvas");
-  const ctx = canvas.getContext("2d");
+  const wheelCanvas = document.getElementById("wheelCanvas");
+  const wheelCtx = wheelCanvas.getContext("2d");
+  const fishCanvas = document.getElementById("fishingCanvas");
+  const fishCtx = fishCanvas.getContext("2d");
 
   const el = {
     stageFrame: document.getElementById("stageFrame"),
+    backToFishLink: document.getElementById("backToFishLink"),
     ownMedalLabel: document.getElementById("ownMedalLabel"),
     medalValue: document.getElementById("medalValue"),
     refillBtn: document.getElementById("refillBtn"),
-    stageNameText: document.getElementById("stageNameText"),
+    jpPoolValue: document.getElementById("jpPoolValue"),
+    stampDots: document.getElementById("stampDots"),
+    stampCountText: document.getElementById("stampCountText"),
     modePill: document.getElementById("modePill"),
+    boardPatternPill: document.getElementById("boardPatternPill"),
     phasePill: document.getElementById("phasePill"),
-    stageProgressBar: document.getElementById("stageProgressBar"),
-    autoFireBtn: document.getElementById("autoFireBtn"),
-    autoFireState: document.getElementById("autoFireState"),
-    lockOnBtn: document.getElementById("lockOnBtn"),
-    lockOnState: document.getElementById("lockOnState"),
-    encyclopediaBtn: document.getElementById("encyclopediaBtn"),
-    dexCount: document.getElementById("dexCount"),
+    muteQuickBtn: document.getElementById("muteQuickBtn"),
+    dexBtn: document.getElementById("dexBtn"),
+    helpBtn: document.getElementById("helpBtn"),
     settingsBtn: document.getElementById("settingsBtn"),
     onlineStrip: document.getElementById("onlineStrip"),
     onlineRoomChip: document.getElementById("onlineRoomChip"),
@@ -31,37 +30,68 @@
     onlineMemberStrip: document.getElementById("onlineMemberStrip"),
     onlinePingChip: document.getElementById("onlinePingChip"),
     onlineLeaveBtn: document.getElementById("onlineLeaveBtn"),
+    wheelBanner: document.getElementById("wheelBanner"),
+    wheelBannerTitle: document.getElementById("wheelBannerTitle"),
+    wheelBannerSub: document.getElementById("wheelBannerSub"),
+    oyajiGagBox: document.getElementById("oyajiGagBox"),
+    oyajiGagText: document.getElementById("oyajiGagText"),
+    ballHistoryBar: document.getElementById("ballHistoryBar"),
+    localSeatTabs: document.getElementById("localSeatTabs"),
+    betPanel: document.getElementById("betPanel"),
+    plateCatTabs: document.getElementById("plateCatTabs"),
+    betMultGroup: document.getElementById("betMultGroup"),
+    menuGrid: document.getElementById("menuGrid"),
+    customBuilder: document.getElementById("customBuilder"),
+    cbClearBtn: document.getElementById("cbClearBtn"),
+    cbNetaPalette: document.getElementById("cbNetaPalette"),
+    cbSlots: document.getElementById("cbSlots"),
+    cbTypeLabel: document.getElementById("cbTypeLabel"),
+    cbPayLabel: document.getElementById("cbPayLabel"),
+    cbAddPlateBtn: document.getElementById("cbAddPlateBtn"),
+    autoOrderBtn: document.getElementById("autoOrderBtn"),
+    clearOrderBtn: document.getElementById("clearOrderBtn"),
+    confirmOrderBtn: document.getElementById("confirmOrderBtn"),
+    freeChoicePanel: document.getElementById("freeChoicePanel"),
+    fcSubText: document.getElementById("fcSubText"),
+    fcNetaGrid: document.getElementById("fcNetaGrid"),
+    fcAutoPickBtn: document.getElementById("fcAutoPickBtn"),
+    oyajiSpPanel: document.getElementById("oyajiSpPanel"),
+    spPocketSummary: document.getElementById("spPocketSummary"),
+    spMyStamps: document.getElementById("spMyStamps"),
+    spBetNoneBtn: document.getElementById("spBetNoneBtn"),
+    spBetPuddingBtn: document.getElementById("spBetPuddingBtn"),
+    spBetJpBtn: document.getElementById("spBetJpBtn"),
+    spJpBtnVal: document.getElementById("spJpBtnVal"),
+    launchExBallBtn: document.getElementById("launchExBallBtn"),
+    payoutPanel: document.getElementById("payoutPanel"),
+    payoutTotalText: document.getElementById("payoutTotalText"),
+    payoutDetails: document.getElementById("payoutDetails"),
+    nextRoundBtn: document.getElementById("nextRoundBtn"),
+    myPlatesLabel: document.getElementById("myPlatesLabel"),
+    fcTicketBadge: document.getElementById("fcTicketBadge"),
+    myPlatesList: document.getElementById("myPlatesList"),
+    fishingOverlay: document.getElementById("fishingOverlay"),
+    fishingModeBadge: document.getElementById("fishingModeBadge"),
+    fishingReachTicker: document.getElementById("fishingReachTicker"),
+    fishingTimerText: document.getElementById("fishingTimerText"),
+    fishingMedalText: document.getElementById("fishingMedalText"),
+    fishingHaulText: document.getElementById("fishingHaulText"),
+    fishToolSingleBtn: document.getElementById("fishToolSingleBtn"),
+    fishToolNetBtn: document.getElementById("fishToolNetBtn"),
+    fishingLocalSeatBar: document.getElementById("fishingLocalSeatBar"),
     netToast: document.getElementById("netToast"),
-    partyPodsLayer: document.getElementById("partyPodsLayer"),
-    feverChip: document.getElementById("feverChip"),
-    feverTimerText: document.getElementById("feverTimerText"),
-    comboChip: document.getElementById("comboChip"),
-    comboCountText: document.getElementById("comboCountText"),
-    freezeChip: document.getElementById("freezeChip"),
-    freezeTimerText: document.getElementById("freezeTimerText"),
-    laserReadyChip: document.getElementById("laserReadyChip"),
-    laserBtn: document.getElementById("laserBtn"),
-    laserTierTag: document.getElementById("laserTierTag"),
-    laserBarFill: document.getElementById("laserBarFill"),
-    laserHintText: document.getElementById("laserHintText"),
-    laserPctText: document.getElementById("laserPctText"),
-    laserModeBtn: document.getElementById("laserModeBtn"),
-    laserModeText: document.getElementById("laserModeText"),
-    betMinusBtn: document.getElementById("betMinusBtn"),
-    betPlusBtn: document.getElementById("betPlusBtn"),
-    betValue: document.getElementById("betValue"),
-    netSizeText: document.getElementById("netSizeText"),
-    muteQuickBtn: document.getElementById("muteQuickBtn"),
-    muteQuickBtnSolo: document.getElementById("muteQuickBtnSolo"),
     titleOverlay: document.getElementById("titleOverlay"),
     titleModeTabs: document.getElementById("titleModeTabs"),
     localSetupBox: document.getElementById("localSetupBox"),
     onlineSetupBox: document.getElementById("onlineSetupBox"),
     titlePlayerGroup: document.getElementById("titlePlayerGroup"),
     titleMedalText: document.getElementById("titleMedalText"),
-    titleDexText: document.getElementById("titleDexText"),
+    titleJpText: document.getElementById("titleJpText"),
+    titleStampText: document.getElementById("titleStampText"),
     startBtn: document.getElementById("startBtn"),
     onlineNickInput: document.getElementById("onlineNickInput"),
+    onlineBringRow: document.getElementById("onlineBringRow"),
+    onlineBringGroup: document.getElementById("onlineBringGroup"),
     onlineEntryRow: document.getElementById("onlineEntryRow"),
     hostCreateBtn: document.getElementById("hostCreateBtn"),
     roomCodeInput: document.getElementById("roomCodeInput"),
@@ -79,34 +109,23 @@
     settingsOnlineSub: document.getElementById("settingsOnlineSub"),
     openOnlineBtn: document.getElementById("openOnlineBtn"),
     guestRuleNotice: document.getElementById("guestRuleNotice"),
-    localPlayerCountRow: document.getElementById("localPlayerCountRow"),
-    flipTopRow: document.getElementById("flipTopRow"),
     rtpSettingRow: document.getElementById("rtpSettingRow"),
-    rouletteSettingRow: document.getElementById("rouletteSettingRow"),
-    cpuSettingRow: document.getElementById("cpuSettingRow"),
-    nextStageRow: document.getElementById("nextStageRow"),
-    playerCountGroup: document.getElementById("playerCountGroup"),
-    flipTopGroup: document.getElementById("flipTopGroup"),
+    speedSettingRow: document.getElementById("speedSettingRow"),
     rtpGroup: document.getElementById("rtpGroup"),
-    rouletteGroup: document.getElementById("rouletteGroup"),
+    speedGroup: document.getElementById("speedGroup"),
+    skipGagGroup: document.getElementById("skipGagGroup"),
     qualityGroup: document.getElementById("qualityGroup"),
-    probGroup: document.getElementById("probGroup"),
-    cpuGroup: document.getElementById("cpuGroup"),
     soundGroup: document.getElementById("soundGroup"),
-    nextStageNowBtn: document.getElementById("nextStageNowBtn"),
-    statBestWin: document.getElementById("statBestWin"),
-    statTotalCaught: document.getElementById("statTotalCaught"),
-    statMaxCombo: document.getElementById("statMaxCombo"),
-    statVisitedStages: document.getElementById("statVisitedStages"),
-    statDexProgress: document.getElementById("statDexProgress"),
-    statLaserCharge: document.getElementById("statLaserCharge"),
     refillInSettingsBtn: document.getElementById("refillInSettingsBtn"),
-    resetSaveBtn: document.getElementById("resetSaveBtn"),
-    encyclopediaModal: document.getElementById("encyclopediaModal"),
+    resetSushiBtn: document.getElementById("resetSushiBtn"),
+    dexModal: document.getElementById("dexModal"),
     closeDexBtn: document.getElementById("closeDexBtn"),
-    dexTabs: document.getElementById("dexTabs"),
-    dexGrid: document.getElementById("dexGrid"),
-    dexSummaryText: document.getElementById("dexSummaryText"),
+    statsGrid: document.getElementById("statsGrid"),
+    netaDexGrid: document.getElementById("netaDexGrid"),
+    gagCountText: document.getElementById("gagCountText"),
+    gagDexList: document.getElementById("gagDexList"),
+    helpModal: document.getElementById("helpModal"),
+    closeHelpBtn: document.getElementById("closeHelpBtn"),
     confirmResetModal: document.getElementById("confirmResetModal"),
     cancelResetBtn: document.getElementById("cancelResetBtn"),
     confirmResetBtn: document.getElementById("confirmResetBtn")
@@ -114,291 +133,1192 @@
 
   let save = null;
   let started = false;
-  let pausedModal = false;
-  let lastFrameMs = 0;
-  let worldTime = 0;
-  let fishSeq = 1;
-  let netToastTimer = null;
+  let lastMs = 0;
+  let toastTimer = null;
+  let bannerTimer = null;
+  let gagTimer = null;
+  let phaseTimer = null;
+  let fishSnapAccum = 0;
 
-  // 通信状態（"local" | "host" | "guest"）
-  let netMode = "local";
+  let netMode = "local"; // "local" | "host" | "guest"
   let mySeatIdx = 0;
-  let snapshotAccum = 0;
-  let aimSendAccum = 0;
+  let activeLocalSeat = 0;
   let guestRtpMode = "normal";
-  let guestRouletteEnabled = true;
+  let guestSpeedMode = "normal";
+  let onlineBringMedals = true;
 
-  // オンライン部屋内の揮発プレイヤー状態（フェア500スタート、ローカルセーブは保護）
-  const onlinePlayersState = [
-    { active: false, name: "P1", medals: 500, betIndex: 2, laserCharge: 0, autoFire: false },
-    { active: false, name: "P2", medals: 500, betIndex: 2, laserCharge: 0, autoFire: false },
-    { active: false, name: "P3", medals: 500, betIndex: 2, laserCharge: 0, autoFire: false },
-    { active: false, name: "P4", medals: 500, betIndex: 2, laserCharge: 0, autoFire: false }
-  ];
+  let phase = "BET";
+  let activeCat = "all";
+  let activeBetMult = 1;
+  let customDraft = []; // お好み盛で選択中のネタ配列（1〜5貫）
+  let fishingTool = "single";
+  let fishingLocalSeat = 0;
 
-  // ステージ状態
-  let stageIndex = 0;
-  let prevStage = null;
-  let transitionTimer = 99;
-  let stageElapsed = 0;
-  let stageBanner = null;
-  let alertBanner = null;
-  let signatureBossSpawned = false;
-  let pendingStageSwitch = false;
-  let preloadedNextIdx = -1;
-  let curtainBubbles = [];
+  // ラウンド状態（動的盤面＋マルチセットカウント）
+  let roundBoard = null; // { patternId, patternName, pockets, netaCounts, spCount }
+  let roundMenu = [];
+  let ballNumber = 0;
+  let ballHistory = [];
+  let hitNetaCountsGlobal = {}; // { netaId: ボール命中回数 }
+  let spTriggered = false;
+  let spBoard = null;
+  let currentFcSeat = 0;
 
-  // エンティティ
-  let fishes = [];
-  let fishById = new Map();
-  let bullets = [];
-  let nets = [];
-  let coins = [];
-  let particles = [];
-  let floatingTexts = [];
-  let bigWinBadge = null;
-  let multiCatchBadge = null;
-  let lightningArcs = [];
-  let shockwaves = [];
-  let blackholes = [];
-  let confettiFX = [];
-  let laserBeams = [];
-  let pendingBossRoulettes = [];
-  let pendingBurstPops = [];
-  let bgFishList = [];
-  let ambientBubbles = [];
-
-  // 演出・進行
-  let hitstopTimer = 0;
-  let screenFlashAlpha = 0;
-  let comboCount = 0;
-  let comboTimer = 0;
-  let feverTimer = 0;
-  let spawnTimer = 0;
-  let freezeTimer = 0;
-  let shakeMag = 0;
-  let activeDexCat = "all";
-  let lastHudSync = 0;
-
-  // 最大4人ランタイム砲台
-  const players = [];
-  for (let i = 0; i < 4; i++) {
-    const theme = FH.PLAYER_THEMES[i];
-    players.push({
-      idx: i, label: theme.label, displayName: theme.label, color: theme.color, netKey: theme.netKey,
-      x: W / 2, y: H - 36, isTop: false, isSelfOnline: false, podClass: "pos-bl",
-      angle: -Math.PI / 2, recoil: 0, flash: 0,
-      pointerX: W / 2, pointerY: H / 2,
-      pointerDown: false, keyShoot: false, keyLeft: false, keyRight: false,
-      fireCooldown: 0, lockOnMode: false, lockedFishId: null, laserArmed: false
-    });
+  function makeSeat(idx) {
+    return {
+      idx, active: idx === 0, name: GS.PLAYER_THEMES[idx].label,
+      medals: GS.INITIAL_MEDALS, stamps: 0, stampProg: 0,
+      plates: [], hasFreeChoice: false, fcPickedNeta: null,
+      spBet: "none", ready: false,
+      fishEarned: 0, fishNetas: [], roundWinTotal: 0, roundLines: []
+    };
   }
-  const activePointers = new Map();
-  const podRefs = [];
+  const seats = [makeSeat(0), makeSeat(1), makeSeat(2), makeSeat(3)];
 
-  const cpuTurrets = [
-    { x: 240, y: 36, angle: Math.PI / 2, recoil: 0, flash: 0, fireTimer: 0.7, label: "CPU 1", color: "#6c98b5" },
-    { x: W - 240, y: 36, angle: Math.PI / 2, recoil: 0, flash: 0, fireTimer: 1.1, label: "CPU 2", color: "#6c98b5" },
-    { x: 200, y: H - 36, angle: -Math.PI / 3, recoil: 0, flash: 0, fireTimer: 1.5, label: "CPU 3", color: "#6c98b5" }
-  ];
-
-  // ヘルパー
   function isOnline() { return netMode === "host" || netMode === "guest"; }
-  function isGuest() { return netMode === "guest"; }
   function isHost() { return netMode === "host"; }
-  function getOwnIdx() { return isOnline() ? mySeatIdx : 0; }
-  function getModeObj() {
-    const key = isGuest() ? guestRtpMode : save.settings.rtpMode;
-    return FH.RTP_MODES[key] || FH.RTP_MODES.normal;
-  }
-  function isRouletteOn() {
-    return isGuest() ? guestRouletteEnabled : !!save.settings.rouletteEnabled;
-  }
-  function getQLimits() { return FH.QUALITY_LIMITS[save.settings.quality] || FH.QUALITY_LIMITS.standard; }
-  function getCurrentStage() { return FH.STAGES[stageIndex]; }
-  function getLocalPlayerCount() { return save.settings.playerCount || 1; }
-  function isSeatActive(i) {
-    if (isOnline()) return !!(onlinePlayersState[i] && onlinePlayersState[i].active);
-    return i < getLocalPlayerCount();
-  }
-  function getPlayerState(pIdx) {
-    if (isOnline()) return onlinePlayersState[pIdx] || onlinePlayersState[0];
-    return save.partyPlayers[pIdx] || save.partyPlayers[0];
-  }
-  function getPlayerBet(pIdx) { return FH.BET_STEPS[getPlayerState(pIdx).betIndex] || 5; }
-  function getPlayerLaserSpend(pIdx) {
-    const ch = getPlayerState(pIdx).laserCharge || 0;
-    if (ch < FH.LASER_MIN_FIRE) return 0;
-    return save.settings.laserMode === "single" ? FH.LASER_MIN_FIRE : Math.floor(ch);
-  }
-  function clampAngleForSeat(rawAng, isTop) {
-    return isTop ? Math.max(0.14, Math.min(Math.PI - 0.14, rawAng)) : Math.max(-Math.PI + 0.14, Math.min(-0.14, rawAng));
-  }
+  function isGuest() { return netMode === "guest"; }
+  function getFocusSeatIdx() { return isOnline() ? mySeatIdx : activeLocalSeat; }
+  function getModeObj() { return GS.RTP_MODES[isGuest() ? guestRtpMode : save.settings.rtpMode] || GS.RTP_MODES.normal; }
+  function getSpeedMode() { return isGuest() ? guestSpeedMode : save.settings.speed; }
+  function getActiveSeats() { return seats.filter((s) => s.active); }
+  function clearPhaseTimer() { if (phaseTimer) { clearTimeout(phaseTimer); phaseTimer = null; } }
 
   function showToast(msg, ms) {
-    el.netToast.textContent = msg;
-    el.netToast.classList.remove("hidden");
-    if (netToastTimer) clearTimeout(netToastTimer);
-    netToastTimer = setTimeout(() => el.netToast.classList.add("hidden"), ms || 2800);
+    el.netToast.textContent = msg; el.netToast.classList.remove("hidden");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.netToast.classList.add("hidden"), ms || 2800);
+  }
+  function showWheelBanner(title, sub, ms) {
+    el.wheelBannerTitle.textContent = title; el.wheelBannerSub.textContent = sub || "";
+    el.wheelBanner.classList.remove("hidden");
+    if (bannerTimer) clearTimeout(bannerTimer);
+    if (ms !== 0) bannerTimer = setTimeout(() => el.wheelBanner.classList.add("hidden"), ms || 2200);
+  }
+  function hideWheelBanner() { if (bannerTimer) clearTimeout(bannerTimer); el.wheelBanner.classList.add("hidden"); }
+  function showOyajiGag(line, ms) {
+    el.oyajiGagText.textContent = line; el.oyajiGagBox.classList.remove("hidden");
+    if (gagTimer) clearTimeout(gagTimer);
+    gagTimer = setTimeout(() => el.oyajiGagBox.classList.add("hidden"), ms || 2600);
   }
 
   function copyText(text, okMsg) {
     if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
-      global.navigator.clipboard.writeText(text).then(() => showToast(okMsg || "コピーしました")).catch(() => fallbackCopy(text, okMsg));
-    } else {
-      fallbackCopy(text, okMsg);
-    }
+      global.navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+    } else fallbackCopy(text, okMsg);
   }
   function fallbackCopy(text, okMsg) {
     const ta = document.createElement("textarea");
     ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.appendChild(ta); ta.focus(); ta.select();
-    try { document.execCommand("copy"); showToast(okMsg || "コピーしました"); } catch (_e) { showToast("手動コピーしてね: " + text, 4000); }
+    try { document.execCommand("copy"); showToast(okMsg); } catch (_e) { showToast(text, 4000); }
     ta.remove();
   }
 
-  function rebuildFishIndex() {
-    fishById.clear();
-    for (let i = 0; i < fishes.length; i++) fishById.set(fishes[i].id, fishes[i]);
+  function loadLocalSeatsFromSave() {
+    const pc = save.settings.playerCount || 1;
+    for (let i = 0; i < 4; i++) {
+      seats[i].active = i < pc; seats[i].name = GS.PLAYER_THEMES[i].label;
+      seats[i].medals = save.medals[i]; seats[i].stamps = save.stamps[i]; seats[i].stampProg = save.stampProg[i];
+    }
+    if (activeLocalSeat >= pc) activeLocalSeat = 0;
   }
 
-  function applySeatLayout() {
-    const online = isOnline();
-    const pc = online ? 4 : getLocalPlayerCount();
-    const layouts = {
-      1: [{ x: W / 2, y: H - 36, isTop: false, angle: -Math.PI / 2, podClass: "pos-bl" }],
-      2: [
-        { x: Math.round(W * 0.28), y: H - 36, isTop: false, angle: -Math.PI / 2, podClass: "pos-bl" },
-        { x: Math.round(W * 0.72), y: H - 36, isTop: false, angle: -Math.PI / 2, podClass: "pos-br" }
-      ],
-      3: [
-        { x: Math.round(W * 0.27), y: H - 36, isTop: false, angle: -Math.PI / 2, podClass: "pos-bl" },
-        { x: Math.round(W * 0.73), y: H - 36, isTop: false, angle: -Math.PI / 2, podClass: "pos-br" },
-        { x: W / 2, y: 36, isTop: true, angle: Math.PI / 2, podClass: "pos-tc" }
-      ],
-      4: [
-        { x: Math.round(W * 0.27), y: H - 36, isTop: false, angle: -Math.PI / 2, podClass: "pos-bl" },
-        { x: Math.round(W * 0.73), y: H - 36, isTop: false, angle: -Math.PI / 2, podClass: "pos-br" },
-        { x: Math.round(W * 0.27), y: 36, isTop: true, angle: Math.PI / 2, podClass: "pos-tl" },
-        { x: Math.round(W * 0.73), y: 36, isTop: true, angle: Math.PI / 2, podClass: "pos-tr" }
-      ]
-    };
-    const seatList = layouts[pc] || layouts[4];
-    seatList.forEach((seat, i) => {
-      const p = players[i];
-      p.x = seat.x; p.y = seat.y; p.isTop = seat.isTop; p.angle = seat.angle; p.podClass = seat.podClass;
-      p.pointerX = seat.x; p.pointerY = seat.isTop ? H * 0.55 : H * 0.45;
-      p.isSelfOnline = online && i === mySeatIdx;
-      p.displayName = online ? (onlinePlayersState[i].name + (i === mySeatIdx ? " (あなた)" : "")) : p.label;
+  function persistSeatsToSave() {
+    if (isOnline()) {
+      if (onlineBringMedals) {
+        const me = seats[mySeatIdx];
+        save.medals[0] = Math.max(0, Math.floor(me.medals));
+        save.stamps[0] = Math.max(0, Math.min(GS.STAMP_MAX, Math.floor(me.stamps)));
+        save.stampProg[0] = me.stampProg;
+        GS.Storage.markDirty();
+      }
+      GS.Storage.flush(true);
+      return;
+    }
+    const pc = save.settings.playerCount || 1;
+    for (let i = 0; i < pc; i++) {
+      save.medals[i] = Math.max(0, Math.floor(seats[i].medals));
+      save.stamps[i] = Math.max(0, Math.min(GS.STAMP_MAX, Math.floor(seats[i].stamps)));
+      save.stampProg[i] = seats[i].stampProg;
+    }
+    GS.Storage.markDirty(); GS.Storage.flush(true);
+  }
+
+  // =========================================================================
+  // マルチセット（重複個数ベース）ヒット＆リーチ計算
+  // =========================================================================
+  function getSeatEffectiveHitCounts(seat) {
+    const counts = Object.assign({}, hitNetaCountsGlobal);
+    if (seat.fcPickedNeta) counts[seat.fcPickedNeta] = (counts[seat.fcPickedNeta] || 0) + 1;
+    for (let i = 0; i < seat.fishNetas.length; i++) {
+      const id = seat.fishNetas[i];
+      counts[id] = (counts[id] || 0) + 1;
+    }
+    return counts;
+  }
+
+  function getMissingNetasForPlate(plate, hitCounts) {
+    const req = GS.countArray(plate.netas);
+    const missing = [];
+    Object.keys(req).forEach((id) => {
+      const need = req[id] - (hitCounts[id] || 0);
+      for (let k = 0; k < need; k++) missing.push(id);
+    });
+    return missing;
+  }
+
+  function getReachNetasForSeat(seat) {
+    const hits = getSeatEffectiveHitCounts(seat);
+    const reach = new Set();
+    seat.plates.forEach((pl) => {
+      if (pl.won) return;
+      const missing = getMissingNetasForPlate(pl, hits);
+      if (missing.length === 1 || missing.length === 2) missing.forEach((m) => reach.add(m));
+    });
+    return Array.from(reach);
+  }
+
+  function getOpenPocketCountForNeta(netaId) {
+    let c = 0;
+    for (let i = 0; i < 18; i++) {
+      if (!GS.Wheel.occupied[i] && GS.Wheel.getPocketContent(i) === netaId) c++;
+    }
+    return c;
+  }
+
+  function updateWheelReachHighlights() {
+    const focus = seats[getFocusSeatIdx()];
+    GS.Wheel.hitNetaCounts = getSeatEffectiveHitCounts(focus);
+    GS.Wheel.reachNetaSet = new Set(getReachNetasForSeat(focus));
+  }
+
+  function addStampProgress(seat, betAmount) {
+    const unit = getModeObj().stampBetUnit || 25;
+    seat.stampProg += betAmount;
+    let gained = 0;
+    while (seat.stampProg >= unit) {
+      seat.stampProg -= unit;
+      if (seat.stamps < GS.STAMP_MAX) { seat.stamps++; gained++; }
+    }
+    if (gained > 0 && GS.Audio) GS.Audio.playStamp();
+  }
+
+  // =========================================================================
+  // ラウンド進行（動的盤面生成 → BET → 1-3球 → FC → 4-5球 → おやじSP → 漁/大漁 → PAYOUT）
+  // =========================================================================
+  function startNewRound(remoteInit) {
+    clearPhaseTimer(); hideWheelBanner();
+    el.oyajiGagBox.classList.add("hidden");
+    el.fishingOverlay.classList.add("hidden");
+    GS.Fishing.stop();
+
+    phase = "BET";
+    ballNumber = 0;
+    ballHistory = [];
+    hitNetaCountsGlobal = {};
+    spTriggered = false;
+    spBoard = null;
+    customDraft = [];
+    delete el.confirmOrderBtn.dataset.forceStart;
+
+    const mode = getModeObj();
+    if (remoteInit) {
+      roundBoard = remoteInit.board;
+      roundMenu = remoteInit.menu;
+      save.jpPool = remoteInit.jpPool;
+    } else {
+      roundBoard = GS.generateRoundBoard(mode);
+      roundMenu = GS.generateRoundMenu(roundBoard, mode);
+    }
+    GS.Wheel.resetRound(roundBoard);
+
+    seats.forEach((s) => {
+      s.plates = []; s.hasFreeChoice = false; s.fcPickedNeta = null;
+      s.spBet = "none"; s.ready = false; s.fishEarned = 0; s.fishNetas = [];
+      s.roundWinTotal = 0; s.roundLines = [];
     });
 
-    el.stageFrame.classList.toggle("mode-1p", !online && pc === 1);
-    el.stageFrame.classList.toggle("mode-party", !online && pc >= 2);
-    el.stageFrame.classList.toggle("mode-online", online);
-    el.onlineStrip.classList.toggle("hidden", !online);
-    el.partyPodsLayer.classList.toggle("hidden", online || pc < 2);
-    el.ownMedalLabel.textContent = online ? (players[mySeatIdx].label + " MEDAL") : "P1 MEDAL";
-    rebuildPartyPods();
+    if (isHost()) {
+      GS.Network.broadcast({ t: "round_init", board: roundBoard, menu: roundMenu, jpPool: save.jpPool, seats: serializeSeatsForNet() });
+    }
+    renderAllUI();
   }
 
-  function rebuildPartyPods() {
-    el.partyPodsLayer.innerHTML = "";
-    podRefs.length = 0;
-    if (isOnline() || getLocalPlayerCount() < 2) return;
-    const pc = getLocalPlayerCount();
-    for (let i = 0; i < pc; i++) {
-      const p = players[i];
-      const flip = p.isTop && save.settings.flipTopPlayers;
-      const pod = document.createElement("div");
-      pod.className = "party-pod " + p.podClass + (flip ? " flipped" : "");
-      pod.style.setProperty("--pod-color", p.color);
-      pod.innerHTML =
-        '<div class="pod-top-row"><span class="pod-label"><span class="pod-crown hidden">👑</span>' + p.label + '</span><span class="pod-medal">500</span></div>' +
-        '<div class="pod-ctrl-row">' +
-          '<button type="button" class="pod-btn bet-step" data-act="bm">−</button>' +
-          '<span class="pod-bet-info">B5</span>' +
-          '<button type="button" class="pod-btn bet-step" data-act="bp">＋</button>' +
-          '<button type="button" class="pod-btn" data-act="auto">連</button>' +
-          '<button type="button" class="pod-btn" data-act="laser">⚡0%</button>' +
-          '<button type="button" class="pod-btn refill hidden" data-act="refill">+300</button>' +
-        '</div>';
-      pod.addEventListener("pointerdown", (e) => e.stopPropagation());
-      pod.addEventListener("click", (e) => {
-        const btn = e.target.closest("button[data-act]");
-        if (!btn) return;
-        const act = btn.dataset.act;
-        if (act === "bm") changePlayerBet(i, -1);
-        else if (act === "bp") changePlayerBet(i, 1);
-        else if (act === "auto") { getPlayerState(i).autoFire = !getPlayerState(i).autoFire; FH.Storage.markDirty(); syncHud(); }
-        else if (act === "laser") togglePlayerLaserArmed(i);
-        else if (act === "refill") grantRefillForPlayer(i);
+  function _commitPlatePurchaseHost(seatIdx, typeId, title, netas, menuUid, mult) {
+    const seat = seats[seatIdx];
+    if (!seat || !seat.active) return;
+    if (seat.plates.length >= GS.MAX_PLATES_PER_ROUND) {
+      if (seatIdx === getFocusSeatIdx()) showToast("1ラウンド最大" + GS.MAX_PLATES_PER_ROUND + "皿までだよ！");
+      return;
+    }
+    // 盤面バリデーション
+    const req = GS.countArray(netas);
+    for (const k in req) {
+      if (req[k] > (roundBoard.netaCounts[k] || 0)) return;
+    }
+    const m = GS.BET_MULTS.includes(mult) ? mult : 1;
+    const baseBet = GS.PLATE_TYPES[typeId].baseBet;
+    const cost = baseBet * m;
+    if (seat.medals < cost) {
+      if (seatIdx === getFocusSeatIdx()) showToast("メダルが足りません！（不足時は+300補充）");
+      return;
+    }
+
+    seat.medals -= cost;
+    const mode = getModeObj();
+    const basePayout = GS.calcPlatePayout(typeId, netas, roundBoard.netaCounts, mode);
+    const fcBase = GS.PLATE_TYPES[typeId].fcChance * (mode.fcScale || 1.0);
+    if (!seat.hasFreeChoice && fcBase > 0 && Math.random() < Math.min(0.88, fcBase)) {
+      seat.hasFreeChoice = true;
+      if (seatIdx === getFocusSeatIdx()) showToast("🎫 フリーチョイス権 獲得！3球後に発動！", 2600);
+    }
+
+    seat.plates.push({
+      uid: (menuUid || "custom") + "_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+      menuUid: menuUid || null,
+      type: typeId, title, netas: netas.slice(),
+      mult: m, cost, payout: basePayout * m, won: false, wonViaFishing: false
+    });
+
+    if (GS.Audio) GS.Audio.playPlateBuy(typeId);
+    persistSeatsToSave();
+    if (isHost()) broadcastSeatsState();
+    renderAllUI();
+  }
+
+  function buyPlateForSeat(seatIdx, dishUid, mult) {
+    if (phase !== "BET") return;
+    const dish = roundMenu.find((d) => d.uid === dishUid);
+    if (!dish) return;
+    if (isGuest() && seatIdx === mySeatIdx) { GS.Network.sendToHost({ t: "buy", uid: dishUid, mult }); return; }
+    _commitPlatePurchaseHost(seatIdx, dish.type, dish.title, dish.netas, dish.uid, mult);
+  }
+
+  function buyCustomPlateForSeat(seatIdx, netas, mult) {
+    if (phase !== "BET") return;
+    if (!Array.isArray(netas) || netas.length < 1 || netas.length > 5) return;
+    if (netas.length === 4) { showToast("4貫は注文できません（1〜2貫:丸皿 / 3貫:ゲタ / 5貫:舟盛）"); return; }
+    if (isGuest() && seatIdx === mySeatIdx) { GS.Network.sendToHost({ t: "buy_custom", netas: netas.slice(), mult }); return; }
+    const typeId = GS.getDishTypeByLen(netas.length);
+    const title = "お好み" + GS.PLATE_TYPES[typeId].name;
+    _commitPlatePurchaseHost(seatIdx, typeId, title, netas, null, mult);
+  }
+
+  function clearPlatesForSeat(seatIdx) {
+    if (phase !== "BET") return;
+    if (isGuest() && seatIdx === mySeatIdx) { GS.Network.sendToHost({ t: "clear_order" }); return; }
+    const seat = seats[seatIdx];
+    if (!seat || seat.plates.length === 0) return;
+    let refund = 0; seat.plates.forEach((pl) => { refund += pl.cost; });
+    seat.medals += refund; seat.plates = []; seat.hasFreeChoice = false; seat.ready = false;
+    persistSeatsToSave();
+    if (isHost()) broadcastSeatsState();
+    renderAllUI();
+  }
+
+  function autoOrderForSeat(seatIdx) {
+    if (phase !== "BET") return;
+    const seat = seats[seatIdx]; if (!seat) return;
+    const pick = (type) => { const list = roundMenu.filter((d) => d.type === type); return list[Math.floor(Math.random() * list.length)]; };
+    ["maru", "geta", "fune"].forEach((t) => {
+      const d = pick(t);
+      if (d && seat.plates.length < GS.MAX_PLATES_PER_ROUND && seat.medals >= d.baseBet * activeBetMult) buyPlateForSeat(seatIdx, d.uid, activeBetMult);
+    });
+  }
+
+  function confirmOrderForSeat(seatIdx) {
+    if (phase !== "BET") return;
+    const seat = seats[seatIdx]; if (!seat) return;
+    if (!isOnline() && save.settings.playerCount === 1 && seat.plates.length === 0) {
+      showToast("先にお皿を1皿以上注文してね！（おまかせでもOK）"); return;
+    }
+    if (isGuest() && seatIdx === mySeatIdx) { seat.ready = true; GS.Network.sendToHost({ t: "ready" }); renderAllUI(); return; }
+
+    seat.ready = true;
+    if (isHost()) {
+      broadcastSeatsState();
+      if (!getActiveSeats().every((s) => s.ready)) {
+        showToast("他のプレイヤーの注文待ち…（もう一度押すとそのまま発射！）");
+        el.confirmOrderBtn.textContent = "今すぐ発射！";
+        el.confirmOrderBtn.dataset.forceStart = "1";
+        return;
+      }
+    } else if (save.settings.playerCount > 1 && !getActiveSeats().some((s) => s.plates.length > 0)) {
+      showToast("誰か1皿以上注文してね！"); seat.ready = false; return;
+    }
+    delete el.confirmOrderBtn.dataset.forceStart;
+    beginBallDraw(1);
+  }
+
+  function beginBallDraw(num) {
+    clearPhaseTimer();
+    if (num === 1) {
+      const mode = getModeObj();
+      getActiveSeats().forEach((s) => {
+        let totalBet = 0; s.plates.forEach((pl) => { totalBet += pl.cost; });
+        if (totalBet > 0) {
+          addStampProgress(s, totalBet);
+          save.jpPool = Math.min(GS.JP_MAX, Math.round(save.jpPool + totalBet * (mode.jpContrib || 0.018)));
+        }
       });
-      el.partyPodsLayer.appendChild(pod);
-      podRefs.push({
-        root: pod, crown: pod.querySelector(".pod-crown"), medal: pod.querySelector(".pod-medal"),
-        betInfo: pod.querySelector(".pod-bet-info"), autoBtn: pod.querySelector('[data-act="auto"]'),
-        laserBtn: pod.querySelector('[data-act="laser"]'), refillBtn: pod.querySelector('[data-act="refill"]')
+      persistSeatsToSave();
+      if (isHost()) broadcastSeatsState();
+    }
+    ballNumber = num;
+    phase = num <= 3 ? "BALL_1_3" : "BALL_4_5";
+    renderAllUI();
+    const lp = GS.Wheel.launchBall(num, false, getSpeedMode(), null);
+    if (isHost()) GS.Network.broadcast({ t: "ball_launch", num, isGold: false, speed: getSpeedMode(), lp });
+  }
+
+  function handleBallSettled(pocketIdx, num, isGold) {
+    if (isGuest()) return;
+    if (isGold) {
+      const spType = spBoard[pocketIdx] || "gag";
+      ballHistory.push({ num: "EX", content: GS.SP_POCKET_TYPES[spType].short, isGold: true });
+      if (isHost()) GS.Network.broadcast({ t: "ball_settle", pocketIdx, num, isGold: true, spType });
+      resolveOyajiSpOutcome(spType);
+      return;
+    }
+
+    const content = GS.Wheel.getPocketContent(pocketIdx);
+    const isSp = content === "oyaji_sp";
+    const label = isSp ? "おやじSP" : (GS.NETA_MAP[content] ? GS.NETA_MAP[content].short : "?");
+    ballHistory.push({ num, content: label, isSp, isGold: false });
+
+    if (isSp) {
+      spTriggered = true;
+      showWheelBanner("おやじスペシャル確定!!", "5球終了後に6球目EX抽選へ突入！", 2100);
+    } else {
+      hitNetaCountsGlobal[content] = (hitNetaCountsGlobal[content] || 0) + 1;
+      GS.Storage.recordNetaHit(content);
+      evaluateAllPlates(false);
+    }
+
+    if (isHost()) GS.Network.broadcast({ t: "ball_settle", pocketIdx, num, isGold: false, content, seats: serializeSeatsForNet() });
+    updateWheelReachHighlights();
+    renderAllUI();
+
+    const waitMs = getSpeedMode() === "fast" ? 580 : 1050;
+    phaseTimer = setTimeout(() => {
+      if (num < 3) beginBallDraw(num + 1);
+      else if (num === 3) {
+        const holders = getActiveSeats().filter((s) => s.hasFreeChoice && !s.fcPickedNeta);
+        if (holders.length > 0) startFreeChoicePhase(holders);
+        else beginBallDraw(4);
+      } else if (num < 5) beginBallDraw(num + 1);
+      else {
+        if (spTriggered) startOyajiSpBetPhase();
+        else finishRoundToPayout();
+      }
+    }, waitMs);
+  }
+
+  function evaluateAllPlates(viaFishing) {
+    let anyHit = false, anyReach = false, anyBigBingo = false, anyBingo = false;
+    getActiveSeats().forEach((seat) => {
+      const hits = getSeatEffectiveHitCounts(seat);
+      seat.plates.forEach((pl) => {
+        if (pl.won) return;
+        const missing = getMissingNetasForPlate(pl, hits);
+        if (missing.length === 0) {
+          pl.won = true; pl.wonViaFishing = !!viaFishing;
+          seat.medals += pl.payout; seat.roundWinTotal += pl.payout;
+          seat.roundLines.push({ label: (viaFishing ? "🎣漁ビンゴ: " : "🍣ビンゴ: ") + pl.title + (pl.mult > 1 ? " ×" + pl.mult : ""), val: pl.payout });
+          save.stats.totalBingos++; GS.Storage.recordBestWin(pl.payout);
+          anyBingo = true; if (pl.payout >= 150) anyBigBingo = true;
+          if (viaFishing && seat.idx === getFocusSeatIdx()) showToast("🎉 漁ビンゴ達成!! " + pl.title + " +" + pl.payout.toLocaleString() + "枚!", 3200);
+        } else if (missing.length === 1) anyReach = true;
+        else if (missing.length < pl.netas.length) anyHit = true;
       });
+    });
+    if (anyBingo) { if (GS.Audio) GS.Audio.playBingo(anyBigBingo); if (!viaFishing) showWheelBanner("ビンゴ達成!!", anyBigBingo ? "大当たりガッポリ!!" : "おめでとう!!", 1400); }
+    else if (anyReach || anyHit) { if (GS.Audio) GS.Audio.playHitMatch(anyReach); }
+    persistSeatsToSave();
+  }
+
+  // =========================================================================
+  // 3球後：フリーチョイス（空きポケットがある盤面ネタなら重複追加もOK！）
+  // =========================================================================
+  function startFreeChoicePhase(holders) {
+    phase = "FREE_CHOICE";
+    currentFcSeat = holders[0].idx;
+    if (!isOnline()) activeLocalSeat = currentFcSeat;
+    GS.Wheel.freeChoiceEnabled = true;
+    if (GS.Audio) GS.Audio.playFreeChoiceStart();
+    if (isHost()) GS.Network.broadcast({ t: "fc_start", holders: holders.map((h) => h.idx) });
+    renderAllUI();
+  }
+
+  function pickFreeChoiceNeta(seatIdx, netaId) {
+    if (phase !== "FREE_CHOICE" || !GS.NETA_MAP[netaId]) return;
+    const seat = seats[seatIdx];
+    if (!seat || !seat.hasFreeChoice || seat.fcPickedNeta) return;
+    if (getOpenPocketCountForNeta(netaId) <= 0) { showToast("そのネタの空きポケットはもうないよ！"); return; }
+
+    if (isGuest() && seatIdx === mySeatIdx) {
+      seat.fcPickedNeta = netaId; GS.Wheel.freeChoiceEnabled = false;
+      GS.Network.sendToHost({ t: "fc_pick", netaId });
+      if (GS.Audio) GS.Audio.playFreeChoicePick();
+      renderAllUI(); return;
+    }
+
+    seat.fcPickedNeta = netaId;
+    const pIdx = GS.Wheel.pockets.findIndex((c, i) => c === netaId && !GS.Wheel.occupied[i]);
+    if (pIdx >= 0) GS.Wheel.freeChoiceMarkers.push({ pocketIdx: pIdx, playerIdx: seatIdx });
+    if (GS.Audio) GS.Audio.playFreeChoicePick();
+    evaluateAllPlates(false);
+    updateWheelReachHighlights();
+    if (isHost()) broadcastSeatsState();
+
+    const remaining = getActiveSeats().filter((s) => s.hasFreeChoice && !s.fcPickedNeta);
+    if (remaining.length === 0) {
+      GS.Wheel.freeChoiceEnabled = false; renderAllUI();
+      phaseTimer = setTimeout(() => beginBallDraw(4), 650);
+    } else {
+      if (!isOnline()) { currentFcSeat = remaining[0].idx; activeLocalSeat = currentFcSeat; }
+      renderAllUI();
     }
   }
 
-  function assignPointerToPlayer(x, y) {
-    if (isOnline()) return mySeatIdx;
-    const pc = getLocalPlayerCount();
-    if (pc === 1) return 0;
-    if (pc === 2) return x < W / 2 ? 0 : 1;
-    if (pc === 3) return y < H * 0.42 ? 2 : (x < W / 2 ? 0 : 1);
-    return y >= H * 0.5 ? (x < W / 2 ? 0 : 1) : (x < W / 2 ? 2 : 3);
+  function pickBestFreeChoiceForSeat(seatIdx) {
+    const seat = seats[seatIdx]; if (!seat) return;
+    const hits = getSeatEffectiveHitCounts(seat);
+    let bestNeta = null, bestScore = -1;
+    Object.keys(roundBoard.netaCounts).forEach((id) => {
+      if (getOpenPocketCountForNeta(id) <= 0) return;
+      let score = ((roundBoard.netaCounts[id] || 3) === 1 ? 6 : 1);
+      seat.plates.forEach((pl) => {
+        if (pl.won) return;
+        const missing = getMissingNetasForPlate(pl, hits);
+        if (!missing.includes(id)) return;
+        if (missing.length === 1) score += pl.payout * 12;
+        else if (missing.length === 2) score += pl.payout * 2.5;
+        else score += pl.payout * 0.4;
+      });
+      if (score > bestScore) { bestScore = score; bestNeta = id; }
+    });
+    if (bestNeta) pickFreeChoiceNeta(seatIdx, bestNeta);
   }
 
-  function resizeCanvas() {
-    const ql = getQLimits();
-    const dpr = Math.min(ql.dprMax, global.devicePixelRatio || 1);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // =========================================================================
+  // おやじスペシャル（空き13ポケット抽選・スタンプ賭け・6球目EX）
+  // =========================================================================
+  function buildOyajiSpBoard() {
+    const openIndices = [];
+    for (let i = 0; i < 18; i++) if (!GS.Wheel.occupied[i]) openIndices.push(i);
+    const mode = getModeObj();
+    const tairyoN = mode.tairyoCount + (Math.random() < 0.25 ? 1 : 0);
+    const tokens = ["jp", "pudding", "pudding"];
+    for (let i = 0; i < tairyoN; i++) tokens.push("tairyo");
+    for (let i = 0; i < mode.ryoCount; i++) tokens.push("ryo");
+    while (tokens.length < openIndices.length) tokens.push("gag");
+    for (let i = tokens.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = tokens[i]; tokens[i] = tokens[j]; tokens[j] = t; }
+    const board = new Array(18).fill(null);
+    openIndices.forEach((pIdx, k) => { board[pIdx] = tokens[k]; });
+    return board;
   }
 
-  function toLogicalCoords(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: Math.max(0, Math.min(W, ((clientX - rect.left) / Math.max(1, rect.width)) * W)),
-      y: Math.max(0, Math.min(H, ((clientY - rect.top) / Math.max(1, rect.height)) * H))
+  function startOyajiSpBetPhase() {
+    phase = "OYAJI_SP_BET"; save.stats.spCount++;
+    spBoard = buildOyajiSpBoard(); GS.Wheel.setOyajiSpBoard(spBoard);
+    seats.forEach((s) => { s.spBet = "none"; s.ready = false; });
+    if (GS.Audio) GS.Audio.playOyajiSpIntro();
+    showWheelBanner("おやじスペシャル突入!!", "スタンプでプリン・JPに賭けられるぞ！", 2200);
+    if (isHost()) GS.Network.broadcast({ t: "sp_init", spBoard, jpPool: save.jpPool });
+    renderAllUI();
+  }
+
+  function setSpBetForSeat(seatIdx, choice) {
+    if (phase !== "OYAJI_SP_BET") return;
+    const seat = seats[seatIdx]; if (!seat) return;
+    if (choice === "pudding" && seat.stamps < GS.STAMP_COST_PUDDING) return;
+    if (choice === "jp" && seat.stamps < GS.STAMP_COST_JP) return;
+    seat.spBet = choice;
+    if (GS.Audio) GS.Audio.playClick();
+    if (isGuest() && seatIdx === mySeatIdx) GS.Network.sendToHost({ t: "sp_bet", choice });
+    renderAllUI();
+  }
+
+  function launchExBall() {
+    if (phase !== "OYAJI_SP_BET") return;
+    if (isGuest()) { seats[mySeatIdx].ready = true; GS.Network.sendToHost({ t: "sp_ready" }); showToast("EXボール発射を待機中…"); renderAllUI(); return; }
+    getActiveSeats().forEach((s) => {
+      if (s.spBet === "pudding" && s.stamps >= GS.STAMP_COST_PUDDING) s.stamps -= GS.STAMP_COST_PUDDING;
+      else if (s.spBet === "jp" && s.stamps >= GS.STAMP_COST_JP) s.stamps -= GS.STAMP_COST_JP;
+      else s.spBet = "none";
+    });
+    persistSeatsToSave();
+    if (isHost()) broadcastSeatsState();
+    phase = "OYAJI_SP_BALL"; ballNumber = 6; renderAllUI();
+    const lp = GS.Wheel.launchBall(6, true, getSpeedMode(), null);
+    if (isHost()) GS.Network.broadcast({ t: "ball_launch", num: 6, isGold: true, speed: getSpeedMode(), lp });
+  }
+
+  function resolveOyajiSpOutcome(spType) {
+    if (spType === "ryo" || spType === "tairyo") {
+      const isTairyo = spType === "tairyo";
+      if (isTairyo) save.stats.tairyoCount++; else save.stats.ryoCount++;
+      showWheelBanner(isTairyo ? "★ 大漁 突入!! ★" : "⚓ 漁 突入!!", "魚を獲ってメダル＆リーチネタを狙え！", 1700);
+      phaseTimer = setTimeout(() => startFishingPhase(isTairyo), 1600);
+    } else if (spType === "pudding") {
+      const reward = GS.PUDDING_REWARDS[Math.floor(Math.random() * GS.PUDDING_REWARDS.length)];
+      let anyWon = false;
+      getActiveSeats().forEach((s) => {
+        if (s.spBet === "pudding") { anyWon = true; s.medals += reward; s.roundWinTotal += reward; s.roundLines.push({ label: "🍮 プリン獲得!!", val: reward }); save.stats.puddingWins++; GS.Storage.recordBestWin(reward); }
+      });
+      if (anyWon) { if (GS.Audio) GS.Audio.playPuddingWin(); showWheelBanner("🍮 プリン獲得!! +" + reward + "枚", "スタンプ5個がぷるんと大当たり！", 2500); }
+      else { if (GS.Audio) GS.Audio.playOyajiGag(); showWheelBanner("🍮 プリンポケット！", "賭けていなかったため獲得なし…（要スタンプ5）", 2300); }
+      persistSeatsToSave();
+      if (isHost()) GS.Network.broadcast({ t: "sp_outcome", spType, reward, anyWon, seats: serializeSeatsForNet() });
+      phaseTimer = setTimeout(() => finishRoundToPayout(), 2400);
+    } else if (spType === "jp") {
+      const jpAmount = save.jpPool; let anyWon = false;
+      getActiveSeats().forEach((s) => {
+        if (s.spBet === "jp") { anyWon = true; s.medals += jpAmount; s.roundWinTotal += jpAmount; s.roundLines.push({ label: "👑 おやじJACKPOT!!", val: jpAmount }); save.stats.jpWins++; GS.Storage.recordBestWin(jpAmount); }
+      });
+      if (anyWon) { save.jpPool = GS.JP_BASE; if (GS.Audio) GS.Audio.playJackpotFanfare(); showWheelBanner("👑 おやじJACKPOT!! +" + jpAmount.toLocaleString() + "枚!!", "ガッポリ大爆発!! おめでとう!!", 3400); }
+      else { if (GS.Audio) GS.Audio.playOyajiGag(); showWheelBanner("👑 おやじJPポケット！", "スタンプ10個賭けていれば " + jpAmount.toLocaleString() + "枚だった…！", 2600); }
+      persistSeatsToSave();
+      if (isHost()) GS.Network.broadcast({ t: "sp_outcome", spType, reward: jpAmount, anyWon, jpPool: save.jpPool, seats: serializeSeatsForNet() });
+      phaseTimer = setTimeout(() => finishRoundToPayout(), anyWon ? 3200 : 2400);
+    } else {
+      const gag = GS.OYAJI_GAGS[Math.floor(Math.random() * GS.OYAJI_GAGS.length)];
+      GS.Storage.recordGag(gag.id);
+      if (GS.Audio) GS.Audio.playOyajiGag();
+      const dur = save.settings.skipGag ? 1100 : 2500;
+      showOyajiGag(gag.line, dur);
+      if (isHost()) GS.Network.broadcast({ t: "sp_outcome", spType: "gag", gagId: gag.id, gagLine: gag.line });
+      phaseTimer = setTimeout(() => finishRoundToPayout(), dur + 150);
+    }
+  }
+
+  // =========================================================================
+  // 漁・大漁 海洋ミニゲームフェーズ
+  // =========================================================================
+  function startFishingPhase(isTairyo) {
+    phase = "FISHING"; hideWheelBanner();
+    const reachByPlayer = seats.map((s) => s.active ? getReachNetasForSeat(s) : []);
+    const roundNetas = Object.keys(roundBoard.netaCounts);
+    fishingLocalSeat = getFocusSeatIdx();
+    el.fishingOverlay.classList.remove("hidden");
+    el.fishingModeBadge.textContent = isTairyo ? "★ 大漁 タイム!! ★" : "⚓ 漁 タイム！";
+    el.fishingModeBadge.classList.toggle("tairyo", isTairyo);
+    rebuildFishingLocalSeatBar();
+    GS.Fishing.start(isTairyo, reachByPlayer, isGuest(), roundNetas);
+    if (isHost()) GS.Network.broadcast({ t: "fish_start", isTairyo, reachByPlayer, roundNetas });
+    syncFishingHud();
+  }
+
+  function rebuildFishingLocalSeatBar() {
+    el.fishingLocalSeatBar.innerHTML = "";
+    if (isOnline() || save.settings.playerCount <= 1) { el.fishingLocalSeatBar.classList.add("hidden"); return; }
+    el.fishingLocalSeatBar.classList.remove("hidden");
+    getActiveSeats().forEach((s) => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "seat-tab" + (s.idx === fishingLocalSeat ? " active" : "");
+      b.style.setProperty("--sc", GS.PLAYER_THEMES[s.idx].color);
+      b.textContent = s.name + "(" + s.medals + ")";
+      b.addEventListener("click", () => { fishingLocalSeat = s.idx; rebuildFishingLocalSeatBar(); syncFishingHud(); });
+      el.fishingLocalSeatBar.appendChild(b);
+    });
+  }
+
+  function handleFishingTap(clientX, clientY) {
+    if (phase !== "FISHING" || !GS.Fishing.active) return;
+    const rect = fishCanvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(GS.Fishing.FW, ((clientX - rect.left) / Math.max(1, rect.width)) * GS.Fishing.FW));
+    const y = Math.max(0, Math.min(GS.Fishing.FH, ((clientY - rect.top) / Math.max(1, rect.height)) * GS.Fishing.FH));
+    const pIdx = isOnline() ? mySeatIdx : fishingLocalSeat;
+    if (isGuest()) { GS.Network.sendToHost({ t: "fish_act", mode: fishingTool, x: Math.round(x), y: Math.round(y) }); return; }
+    executeFishingActionHost(pIdx, fishingTool, x, y);
+  }
+
+  function executeFishingActionHost(pIdx, mode, x, y) {
+    const seat = seats[pIdx]; if (!seat || !seat.active) return;
+    const res = GS.Fishing.performAction(pIdx, mode, x, y, getModeObj(), seat.medals);
+    if (!res.ok) { if (res.reason === "nomedal" && pIdx === getFocusSeatIdx()) showToast("メダル不足！（1匹ずつ3枚 / 網20枚）"); return; }
+    seat.medals -= res.cost;
+    let earnedNow = 0;
+    res.hits.forEach((h) => {
+      earnedNow += h.val;
+      if (h.netaId) { seat.fishNetas.push(h.netaId); GS.Storage.recordNetaHit(h.netaId); }
+    });
+    if (earnedNow > 0) {
+      seat.medals += earnedNow; seat.fishEarned += earnedNow; seat.roundWinTotal += earnedNow;
+      evaluateAllPlates(true);
+      GS.Fishing.reachNetaByPlayer[pIdx] = getReachNetasForSeat(seat);
+    }
+    persistSeatsToSave();
+    if (isHost()) GS.Network.broadcast({ t: "fish_cast", p: pIdx, m: mode, x, y, r: res.radius, hits: res.hits, seats: serializeSeatsForNet() });
+    syncFishingHud();
+  }
+
+  function finishFishingPhase() {
+    el.fishingOverlay.classList.add("hidden");
+    getActiveSeats().forEach((s) => {
+      if (s.fishEarned > 0) s.roundLines.push({ label: (GS.Fishing.isTairyo ? "★大漁 漁獲ボーナス" : "⚓漁 漁獲ボーナス"), val: s.fishEarned });
+    });
+    if (isHost()) GS.Network.broadcast({ t: "fish_end", seats: serializeSeatsForNet() });
+    finishRoundToPayout();
+  }
+
+  function finishRoundToPayout() {
+    clearPhaseTimer(); phase = "PAYOUT"; save.stats.totalGames++;
+    persistSeatsToSave();
+    if (seats[getFocusSeatIdx()].roundWinTotal > 0 && GS.Audio) GS.Audio.playCoinCascade(seats[getFocusSeatIdx()].roundWinTotal);
+    if (isHost()) GS.Network.broadcast({ t: "payout", seats: serializeSeatsForNet(), jpPool: save.jpPool });
+    renderAllUI();
+  }
+
+  // =========================================================================
+  // オンライン通信（PeerJS）
+  // =========================================================================
+  function serializeSeatsForNet() {
+    return seats.map((s) => ({
+      active: s.active, name: s.name, medals: s.medals, stamps: s.stamps, stampProg: s.stampProg,
+      plates: s.plates, hasFreeChoice: s.hasFreeChoice, fcPickedNeta: s.fcPickedNeta,
+      spBet: s.spBet, ready: s.ready, fishEarned: s.fishEarned, fishNetas: s.fishNetas,
+      roundWinTotal: s.roundWinTotal, roundLines: s.roundLines
+    }));
+  }
+
+  function applySeatsFromNet(arr) {
+    if (!Array.isArray(arr)) return;
+    for (let i = 0; i < 4; i++) if (arr[i]) Object.assign(seats[i], arr[i]);
+    if (isGuest() && onlineBringMedals) {
+      save.medals[0] = seats[mySeatIdx].medals; save.stamps[0] = seats[mySeatIdx].stamps; save.stampProg[0] = seats[mySeatIdx].stampProg;
+      GS.Storage.markDirty(); GS.Storage.flush(false);
+    }
+    updateWheelReachHighlights();
+  }
+
+  function broadcastSeatsState() { if (isHost()) GS.Network.broadcast({ t: "seats", seats: serializeSeatsForNet(), jpPool: save.jpPool }); }
+  function broadcastLobby() {
+    if (!isHost()) return;
+    renderOnlineLobby();
+    GS.Network.broadcast({ t: "lobby", started, bringMedals: onlineBringMedals, rtpMode: save.settings.rtpMode, speed: save.settings.speed, jpPool: save.jpPool, seats: serializeSeatsForNet() });
+  }
+  function setOnlineStatus(msg, kind) { el.onlineStatusText.textContent = msg; el.onlineStatusText.className = "online-status" + (kind ? " " + kind : ""); }
+
+  function leaveOnline(toastMsg) {
+    GS.Network.disconnect(true); netMode = "local"; mySeatIdx = 0; started = false;
+    clearPhaseTimer(); GS.Fishing.stop();
+    el.fishingOverlay.classList.add("hidden"); el.onlineStrip.classList.add("hidden");
+    loadLocalSeatsFromSave(); renderOnlineLobby();
+    el.titleOverlay.classList.remove("hidden"); el.settingsModal.classList.add("hidden");
+    syncSettingsUI(); renderAllUI();
+    if (toastMsg) showToast(toastMsg, 3200);
+  }
+
+  function initNetworkCallbacks() {
+    GS.Network.init({
+      status(msg, kind) { setOnlineStatus(msg, kind); },
+      hostReady(info) {
+        netMode = "host"; mySeatIdx = 0; onlineBringMedals = !!save.settings.onlineBringMedals;
+        seats.forEach((s, i) => {
+          s.active = i === 0; s.name = i === 0 ? info.name : GS.PLAYER_THEMES[i].label;
+          s.medals = onlineBringMedals ? save.medals[0] : GS.INITIAL_MEDALS;
+          s.stamps = onlineBringMedals ? save.stamps[0] : 0; s.stampProg = onlineBringMedals ? save.stampProg[0] : 0;
+        });
+        renderOnlineLobby(); syncSettingsUI(); renderAllUI();
+      },
+      guestLeft(info) {
+        const s = seats[info.seat];
+        if (s) { const old = s.name; s.active = false; s.plates = []; s.ready = false; showToast(old + " が退出しました"); }
+        broadcastLobby(); renderAllUI();
+        if (started && phase === "BET" && getActiveSeats().every((x) => x.ready)) beginBallDraw(1);
+        else if (started && phase === "OYAJI_SP_BET" && getActiveSeats().every((x) => x.ready)) launchExBall();
+      },
+      hostMessage(seatIdx, msg) {
+        if (!isHost()) return;
+        const s = seats[seatIdx]; if (!s) return;
+        if (msg.t === "hello") {
+          s.active = true;
+          s.name = GS.Storage.sanitizeNickname(msg.name) || ("P" + (seatIdx + 1));
+          s.medals = onlineBringMedals ? Math.max(0, Math.floor(msg.medals || 500)) : GS.INITIAL_MEDALS;
+          s.stamps = onlineBringMedals ? Math.max(0, Math.min(10, Math.floor(msg.stamps || 0))) : 0;
+          s.stampProg = 0; s.plates = []; s.ready = false;
+          GS.Network.sendToGuest(seatIdx, {
+            t: "welcome", yourIdx: seatIdx, roomCode: GS.Network.roomCode,
+            started, bringMedals: onlineBringMedals, rtpMode: save.settings.rtpMode, speed: save.settings.speed,
+            jpPool: save.jpPool, phase, board: roundBoard, menu: roundMenu, seats: serializeSeatsForNet()
+          });
+          showToast(s.name + " が P" + (seatIdx + 1) + " でご来店!");
+          broadcastLobby();
+        } else if (msg.t === "buy") buyPlateForSeat(seatIdx, msg.uid, msg.mult);
+        else if (msg.t === "buy_custom") buyCustomPlateForSeat(seatIdx, msg.netas, msg.mult);
+        else if (msg.t === "clear_order") clearPlatesForSeat(seatIdx);
+        else if (msg.t === "ready") {
+          s.ready = true; broadcastSeatsState(); renderAllUI();
+          if (phase === "BET" && getActiveSeats().every((x) => x.ready)) beginBallDraw(1);
+        } else if (msg.t === "fc_pick") pickFreeChoiceNeta(seatIdx, msg.netaId);
+        else if (msg.t === "sp_bet") { setSpBetForSeat(seatIdx, msg.choice); broadcastSeatsState(); }
+        else if (msg.t === "sp_ready") {
+          s.ready = true; broadcastSeatsState();
+          if (phase === "OYAJI_SP_BET" && getActiveSeats().every((x) => x.ready)) launchExBall();
+        } else if (msg.t === "fish_act") executeFishingActionHost(seatIdx, msg.mode, msg.x, msg.y);
+        else if (msg.t === "refill") { if (s.medals < GS.REFILL_THRESHOLD) { s.medals += GS.REFILL_AMOUNT; broadcastSeatsState(); renderAllUI(); } }
+      },
+      guestMessage(msg) {
+        if (!isGuest() && msg.t !== "welcome") return;
+        if (msg.t === "welcome") {
+          netMode = "guest"; mySeatIdx = msg.yourIdx; onlineBringMedals = !!msg.bringMedals;
+          guestRtpMode = msg.rtpMode || "normal"; guestSpeedMode = msg.speed || "normal";
+          save.jpPool = msg.jpPool || GS.JP_BASE; roundBoard = msg.board; roundMenu = msg.menu || [];
+          applySeatsFromNet(msg.seats); renderOnlineLobby(); syncSettingsUI(); renderAllUI();
+          if (msg.started) {
+            started = true; phase = msg.phase || "BET";
+            el.titleOverlay.classList.add("hidden"); el.onlineStrip.classList.remove("hidden");
+            if (roundBoard) GS.Wheel.resetRound(roundBoard);
+            showToast("P" + (mySeatIdx + 1) + " で途中参加しました!"); renderAllUI();
+          }
+        } else if (msg.t === "lobby") {
+          onlineBringMedals = !!msg.bringMedals; guestRtpMode = msg.rtpMode || guestRtpMode; guestSpeedMode = msg.speed || guestSpeedMode;
+          save.jpPool = msg.jpPool || save.jpPool; applySeatsFromNet(msg.seats); renderOnlineLobby(); syncSettingsUI(); renderAllUI();
+        } else if (msg.t === "seats") {
+          save.jpPool = msg.jpPool || save.jpPool; applySeatsFromNet(msg.seats); renderAllUI();
+        } else if (msg.t === "round_init") {
+          started = true; el.titleOverlay.classList.add("hidden"); el.onlineStrip.classList.remove("hidden");
+          startNewRound(msg); applySeatsFromNet(msg.seats); renderAllUI();
+        } else if (msg.t === "ball_launch") {
+          ballNumber = msg.num; phase = msg.isGold ? "OYAJI_SP_BALL" : (msg.num <= 3 ? "BALL_1_3" : "BALL_4_5");
+          GS.Wheel.launchBall(msg.num, msg.isGold, msg.speed, msg.lp); renderAllUI();
+        } else if (msg.t === "ball_settle") {
+          GS.Wheel.forceSettlePocket(msg.pocketIdx, msg.num, msg.isGold);
+          if (msg.isGold) {
+            ballHistory.push({ num: "EX", content: GS.SP_POCKET_TYPES[msg.spType].short, isGold: true });
+          } else {
+            const isSp = msg.content === "oyaji_sp";
+            ballHistory.push({ num: msg.num, content: isSp ? "おやじSP" : (GS.NETA_MAP[msg.content] ? GS.NETA_MAP[msg.content].short : "?"), isSp, isGold: false });
+            if (isSp) { spTriggered = true; showWheelBanner("おやじスペシャル確定!!", "5球終了後に6球目EX抽選！", 2000); }
+            else { hitNetaCountsGlobal[msg.content] = (hitNetaCountsGlobal[msg.content] || 0) + 1; GS.Storage.recordNetaHit(msg.content); }
+            if (msg.seats) applySeatsFromNet(msg.seats);
+          }
+          renderAllUI();
+        } else if (msg.t === "fc_start") {
+          phase = "FREE_CHOICE"; GS.Wheel.freeChoiceEnabled = seats[mySeatIdx].hasFreeChoice && !seats[mySeatIdx].fcPickedNeta;
+          if (GS.Audio) GS.Audio.playFreeChoiceStart(); renderAllUI();
+        } else if (msg.t === "sp_init") {
+          phase = "OYAJI_SP_BET"; spBoard = msg.spBoard; save.jpPool = msg.jpPool || save.jpPool;
+          GS.Wheel.setOyajiSpBoard(spBoard); if (GS.Audio) GS.Audio.playOyajiSpIntro();
+          showWheelBanner("おやじスペシャル突入!!", "スタンプでプリン・JPに賭けられるぞ！", 2200); renderAllUI();
+        } else if (msg.t === "sp_outcome") {
+          if (msg.seats) applySeatsFromNet(msg.seats); if (msg.jpPool) save.jpPool = msg.jpPool;
+          if (msg.spType === "gag") { GS.Storage.recordGag(msg.gagId); if (GS.Audio) GS.Audio.playOyajiGag(); showOyajiGag(msg.gagLine, save.settings.skipGag ? 1100 : 2500); }
+          else if (msg.spType === "pudding") { if (msg.anyWon) { if (GS.Audio) GS.Audio.playPuddingWin(); showWheelBanner("🍮 プリン獲得!! +" + msg.reward + "枚", "", 2400); } else showWheelBanner("🍮 プリンポケット！", "賭けていなかったため獲得なし…", 2000); }
+          else if (msg.spType === "jp") { if (msg.anyWon) { if (GS.Audio) GS.Audio.playJackpotFanfare(); showWheelBanner("👑 おやじJACKPOT!! +" + msg.reward.toLocaleString() + "枚!!", "", 3200); } else showWheelBanner("👑 おやじJPポケット！", "スタンプ10個賭けていれば…！", 2400); }
+          renderAllUI();
+        } else if (msg.t === "fish_start") {
+          phase = "FISHING"; hideWheelBanner(); el.fishingOverlay.classList.remove("hidden");
+          el.fishingModeBadge.textContent = msg.isTairyo ? "★ 大漁 タイム!! ★" : "⚓ 漁 タイム！";
+          el.fishingModeBadge.classList.toggle("tairyo", msg.isTairyo);
+          GS.Fishing.start(msg.isTairyo, msg.reachByPlayer, true, msg.roundNetas); syncFishingHud();
+        } else if (msg.t === "f_snap") { GS.Fishing.applySnapshot(msg); syncFishingHud(); }
+        else if (msg.t === "fish_cast") { GS.Fishing.applyRemoteCast(msg); if (msg.seats) applySeatsFromNet(msg.seats); syncFishingHud(); }
+        else if (msg.t === "fish_end") { GS.Fishing.stop(); el.fishingOverlay.classList.add("hidden"); if (msg.seats) applySeatsFromNet(msg.seats); }
+        else if (msg.t === "payout") {
+          phase = "PAYOUT"; save.jpPool = msg.jpPool || save.jpPool;
+          if (msg.seats) applySeatsFromNet(msg.seats);
+          if (seats[mySeatIdx].roundWinTotal > 0 && GS.Audio) GS.Audio.playCoinCascade(seats[mySeatIdx].roundWinTotal);
+          renderAllUI();
+        }
+      },
+      ping(ms) { el.onlinePingChip.textContent = ms + "ms"; },
+      hostLost() { leaveOnline("ホストとの接続が切れました"); }
+    });
+  }
+
+  // =========================================================================
+  // UIレンダリング（おすすめ皿＋お好み盛ビルダー＋36種ネタ図鑑）
+  // =========================================================================
+  function renderOnlineLobby() {
+    const inRoom = isOnline();
+    el.onlineEntryRow.classList.toggle("hidden", inRoom);
+    el.onlineBringRow.classList.toggle("hidden", inRoom);
+    el.onlineLobbyBox.classList.toggle("hidden", !inRoom);
+    if (!inRoom) return;
+    el.lobbyRoomCode.textContent = GS.Network.roomCode || "----";
+    el.hudRoomCode.textContent = GS.Network.roomCode || "----";
+    el.lobbyStartBtn.classList.toggle("hidden", !isHost());
+    el.lobbyMemberList.innerHTML = "";
+    for (let i = 0; i < 4; i++) {
+      const s = seats[i], div = document.createElement("div");
+      div.className = "lobby-member" + (s.active ? "" : " empty");
+      const dot = document.createElement("span"); dot.className = "member-dot"; dot.style.background = GS.PLAYER_THEMES[i].color;
+      const sp = document.createElement("span");
+      const tag = i === 0 ? " [HOST]" : (i === mySeatIdx ? " [あなた]" : "");
+      sp.textContent = GS.PLAYER_THEMES[i].label + " " + (s.active ? (s.name + tag + " (" + s.medals + "枚)") : "空き");
+      div.appendChild(dot); div.appendChild(sp); el.lobbyMemberList.appendChild(div);
+    }
+  }
+
+  function renderAllUI() {
+    const focus = seats[getFocusSeatIdx()], mode = getModeObj();
+    el.ownMedalLabel.textContent = focus.name + " MEDAL";
+    el.medalValue.textContent = focus.medals.toLocaleString();
+    el.refillBtn.classList.toggle("hidden", focus.medals >= GS.REFILL_THRESHOLD);
+    el.jpPoolValue.textContent = save.jpPool.toLocaleString();
+    el.modePill.textContent = mode.shortLabel; el.modePill.className = "mode-pill " + mode.cssClass;
+    el.boardPatternPill.textContent = roundBoard ? roundBoard.patternName : "階段 1-2-3-4-5";
+    el.muteQuickBtn.textContent = save.settings.muted ? "🔇" : "🔊";
+
+    const phaseNames = {
+      BET: "注文タイム", BALL_1_3: "1〜3球 抽選中", FREE_CHOICE: "フリーチョイス!",
+      BALL_4_5: "4〜5球 抽選中", OYAJI_SP_BET: "おやじSP賭け", OYAJI_SP_BALL: "EXボール抽選!!",
+      FISHING: GS.Fishing.isTairyo ? "★ 大漁!! ★" : "⚓ 漁!!", PAYOUT: "お会計・結果"
     };
-  }
+    el.phasePill.textContent = phaseNames[phase] || phase;
 
-  function initAmbientLists() {
-    ambientBubbles = [];
-    for (let i = 0; i < 48; i++) {
-      ambientBubbles.push({ x: Math.random() * W, y: Math.random() * H, r: 2.5 + Math.random() * 7.5, vy: 22 + Math.random() * 54, wobble: Math.random() * TWO_PI, alpha: 0.16 + Math.random() * 0.34 });
+    el.stampDots.innerHTML = "";
+    for (let i = 1; i <= GS.STAMP_MAX; i++) {
+      const d = document.createElement("span");
+      d.className = "stamp-dot" + (i <= focus.stamps ? " filled" : "") + (i === 5 ? " mile5" : "") + (i === 10 ? " mile10" : "");
+      el.stampDots.appendChild(d);
     }
-    bgFishList = [];
-    for (let i = 0; i < 16; i++) {
-      const right = Math.random() < 0.5;
-      bgFishList.push({ x: Math.random() * W, y: 120 + Math.random() * (H - 240), vx: (right ? 1 : -1) * (24 + Math.random() * 32), sz: 12 + Math.random() * 16 });
+    el.stampCountText.textContent = focus.stamps + "/10";
+
+    if (isOnline()) {
+      el.onlineStrip.classList.remove("hidden"); el.hudRoomCode.textContent = GS.Network.roomCode;
+      el.onlinePingChip.textContent = isHost() ? "HOST" : (GS.Network.pingMs ? GS.Network.pingMs + "ms" : "接続中");
+      let best = -1; getActiveSeats().forEach((s) => { best = Math.max(best, s.medals); });
+      el.onlineMemberStrip.innerHTML = "";
+      getActiveSeats().forEach((s) => {
+        const pill = document.createElement("span");
+        pill.className = "on-mem-pill" + (s.idx === mySeatIdx ? " self" : "");
+        pill.style.setProperty("--mc", GS.PLAYER_THEMES[s.idx].color);
+        const rdy = (phase === "BET" || phase === "OYAJI_SP_BET") && s.ready ? "✓" : "";
+        pill.textContent = (s.medals === best && best > 0 ? "👑" : "") + s.name + ":" + s.medals.toLocaleString() + rdy;
+        el.onlineMemberStrip.appendChild(pill);
+      });
+    } else el.onlineStrip.classList.add("hidden");
+
+    if (!isOnline() && save.settings.playerCount > 1) {
+      el.localSeatTabs.classList.remove("hidden"); el.localSeatTabs.innerHTML = "";
+      getActiveSeats().forEach((s) => {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = "seat-tab" + (s.idx === activeLocalSeat ? " active" : "");
+        b.style.setProperty("--sc", GS.PLAYER_THEMES[s.idx].color);
+        b.textContent = s.name + " " + s.medals + "枚 (" + s.plates.length + "皿)";
+        b.addEventListener("click", () => { activeLocalSeat = s.idx; updateWheelReachHighlights(); renderAllUI(); });
+        el.localSeatTabs.appendChild(b);
+      });
+    } else el.localSeatTabs.classList.add("hidden");
+
+    el.ballHistoryBar.innerHTML = "";
+    if (ballHistory.length === 0) {
+      const c = document.createElement("span"); c.className = "ball-chip";
+      c.textContent = (roundBoard ? roundBoard.patternName : "") + " / SP×" + (roundBoard ? roundBoard.spCount : 2);
+      el.ballHistoryBar.appendChild(c);
+    } else {
+      ballHistory.forEach((h) => {
+        const c = document.createElement("span");
+        c.className = "ball-chip" + (h.isSp ? " sp" : "") + (h.isGold ? " gold" : "");
+        c.textContent = (h.num === "EX" ? "EX:" : h.num + "球:") + h.content;
+        el.ballHistoryBar.appendChild(c);
+      });
+    }
+
+    el.betPanel.classList.toggle("hidden", phase !== "BET" && phase !== "BALL_1_3" && phase !== "BALL_4_5" && phase !== "OYAJI_SP_BALL");
+    el.freeChoicePanel.classList.toggle("hidden", phase !== "FREE_CHOICE");
+    el.oyajiSpPanel.classList.toggle("hidden", phase !== "OYAJI_SP_BET");
+    el.payoutPanel.classList.toggle("hidden", phase !== "PAYOUT");
+
+    if (phase === "BET" || phase === "BALL_1_3" || phase === "BALL_4_5" || phase === "OYAJI_SP_BALL") renderMenuOrCustomPanel(focus);
+    if (phase === "FREE_CHOICE") renderFreeChoicePanel(focus);
+    if (phase === "OYAJI_SP_BET") renderOyajiSpPanel(focus);
+    if (phase === "PAYOUT") renderPayoutPanel(focus);
+
+    renderMyPlates(focus);
+    updateWheelReachHighlights();
+  }
+
+  function renderMenuOrCustomPanel(focus) {
+    const canBuy = phase === "BET" && !(isGuest() && focus.ready);
+    const isCustom = activeCat === "custom";
+    el.menuGrid.classList.toggle("hidden", isCustom);
+    el.customBuilder.classList.toggle("hidden", !isCustom);
+
+    if (isCustom) {
+      renderCustomBuilder(focus, canBuy);
+    } else {
+      el.menuGrid.innerHTML = "";
+      const filtered = roundMenu.filter((d) => activeCat === "all" || d.type === activeCat);
+      const boughtIds = new Set(focus.plates.map((p) => p.menuUid));
+      filtered.forEach((d) => {
+        const btn = document.createElement("button"); btn.type = "button";
+        btn.className = "dish-card type-" + d.type + (boughtIds.has(d.uid) ? " bought" : "");
+        btn.disabled = !canBuy;
+        const cost = d.baseBet * activeBetMult, pay = d.basePayout * activeBetMult;
+        const fcTag = GS.PLATE_TYPES[d.type].fcChance > 0 ? '<span class="dish-fc-tag">フリー枠有</span>' : "";
+        const iconsHtml = d.netas.map((nid) => '<img src="' + GS.SushiArt.getDataURL(nid) + '" alt="' + GS.NETA_MAP[nid].name + '" title="' + GS.NETA_MAP[nid].name + '" />').join("");
+        btn.innerHTML = '<div class="dish-top"><span class="dish-name">' + d.title + '</span><span class="dish-bet">' + cost + '枚</span></div>' +
+          '<div class="dish-icons">' + iconsHtml + '</div>' +
+          '<div class="dish-foot"><span class="dish-pay">→ ' + pay.toLocaleString() + '枚</span>' + fcTag + '</div>';
+        btn.addEventListener("click", () => buyPlateForSeat(focus.idx, d.uid, activeBetMult));
+        el.menuGrid.appendChild(btn);
+      });
+    }
+
+    el.autoOrderBtn.disabled = !canBuy;
+    el.clearOrderBtn.disabled = !canBuy || focus.plates.length === 0;
+    if (phase === "BET") {
+      el.confirmOrderBtn.disabled = false;
+      if (isGuest() && focus.ready) { el.confirmOrderBtn.textContent = "準備OK（ホスト発射待ち）"; el.confirmOrderBtn.disabled = true; }
+      else if (el.confirmOrderBtn.dataset.forceStart === "1") el.confirmOrderBtn.textContent = "今すぐ発射！";
+      else el.confirmOrderBtn.textContent = (isGuest() ? "準備OK！(" : "発射！(") + focus.plates.length + "皿)";
+    } else {
+      el.confirmOrderBtn.disabled = true;
+      el.confirmOrderBtn.textContent = phase === "OYAJI_SP_BALL" ? "EXボール抽選中…" : ("第" + ballNumber + "球 抽選中…");
     }
   }
 
-  function formatProb(p) {
-    const pct = p * 100;
-    if (pct >= 99.95) return "100%";
-    return pct < 10 ? pct.toFixed(1) + "%" : Math.round(pct) + "%";
-  }
-  function getProbColor(p) {
-    const pct = p * 100;
-    return pct >= 85 ? "#ff6e88" : pct >= 60 ? "#ffaa3d" : pct >= 30 ? "#ffe65c" : pct >= 10 ? "#70f5cc" : "#d6efff";
-  }
-  function shouldShowProbPopup(spec) {
-    const mode = save.settings.probDisplay || "all";
-    return mode !== "off" && (mode !== "midboss" || spec.category !== "small");
+  function renderCustomBuilder(focus, canBuy) {
+    if (!roundBoard) return;
+    const draftCounts = GS.countArray(customDraft);
+    const boardCounts = roundBoard.netaCounts;
+    const netaList = Object.keys(boardCounts).sort((a, b) => boardCounts[b] - boardCounts[a]);
+
+    el.cbNetaPalette.innerHTML = "";
+    netaList.forEach((id) => {
+      const spec = GS.NETA_MAP[id], maxOnBoard = boardCounts[id] || 0, used = draftCounts[id] || 0;
+      const b = document.createElement("button"); b.type = "button"; b.className = "cb-neta-btn";
+      b.disabled = !canBuy || customDraft.length >= 5 || used >= maxOnBoard;
+      b.innerHTML = '<img src="' + GS.SushiArt.getDataURL(id) + '" alt="' + spec.name + '" />' +
+        '<div><span>' + spec.short + '</span><span class="cb-cnt">盤面' + maxOnBoard + '枠 (残' + (maxOnBoard - used) + ')</span></div>';
+      b.addEventListener("click", () => {
+        if (customDraft.length < 5 && (GS.countArray(customDraft)[id] || 0) < maxOnBoard) {
+          customDraft.push(id); if (GS.Audio) GS.Audio.playClick(); renderCustomBuilder(focus, canBuy);
+        }
+      });
+      el.cbNetaPalette.appendChild(b);
+    });
+
+    el.cbSlots.innerHTML = "";
+    for (let i = 0; i < 5; i++) {
+      const slot = document.createElement("div");
+      const nid = customDraft[i];
+      slot.className = "cb-slot" + (nid ? " filled" : "");
+      if (nid) {
+        slot.title = "タップで外す";
+        slot.innerHTML = '<img src="' + GS.SushiArt.getDataURL(nid) + '" alt="' + GS.NETA_MAP[nid].name + '" />';
+        slot.addEventListener("click", () => { customDraft.splice(i, 1); renderCustomBuilder(focus, canBuy); });
+      }
+      el.cbSlots.appendChild(slot);
+    }
+
+    const len = customDraft.length;
+    if (len === 0) {
+      el.cbTypeLabel.textContent = "1〜2貫:丸皿 / 3貫:ゲタ / 5貫:舟盛";
+      el.cbPayLabel.textContent = "→ 0枚";
+      el.cbAddPlateBtn.disabled = true;
+    } else if (len === 4) {
+      el.cbTypeLabel.textContent = "あと1貫追加で「舟盛(5貫)」になるよ！";
+      el.cbPayLabel.textContent = "4貫不可";
+      el.cbAddPlateBtn.disabled = true;
+    } else {
+      const tId = GS.getDishTypeByLen(len);
+      const cost = GS.PLATE_TYPES[tId].baseBet * activeBetMult;
+      const pay = GS.calcPlatePayout(tId, customDraft, boardCounts, getModeObj()) * activeBetMult;
+      el.cbTypeLabel.textContent = GS.PLATE_TYPES[tId].name + " (" + cost + "枚)";
+      el.cbPayLabel.textContent = "→ " + pay.toLocaleString() + "枚";
+      el.cbAddPlateBtn.disabled = !canBuy;
+    }
   }
 
-  // =========================================================================
-  // オンライン ロビーUI & メッセージ処理
-  // =========================================================================
-  function setOnlineStatus(msg, kind) {
-    el.onlineStatusText.textContent = msg;
-    el.onlineStatusText.className = "online-status" + (kind ? " " + kind : "");
+  function renderFreeChoicePanel(focus) {
+    const canPick = focus.hasFreeChoice && !focus.fcPickedNeta;
+    el.fcSubText.textContent = canPick
+      ? (focus.name + " のフリーチョイス！空きポケットがあるネタを1つ選ぼう（盤面直タップOK）")
+      : "他のプレイヤーのフリーチョイス選択を待っています…";
+    el.fcNetaGrid.innerHTML = "";
+    el.fcAutoPickBtn.disabled = !canPick;
+    const reachSet = new Set(getReachNetasForSeat(focus));
+
+    Object.keys(roundBoard.netaCounts).forEach((id) => {
+      const openCnt = getOpenPocketCountForNeta(id);
+      if (openCnt <= 0) return;
+      const n = GS.NETA_MAP[id], isHot = reachSet.has(id);
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "fc-btn" + (isHot ? " hot" : ""); b.disabled = !canPick;
+      b.innerHTML = '<img src="' + GS.SushiArt.getDataURL(id) + '" alt="' + n.name + '" />' +
+        '<div><strong>' + n.name + '</strong><span class="fc-hint">' + (isHot ? "★リーチ＆ビンゴ対象！" : ("残り空き " + openCnt + "枠")) + '</span></div>';
+      b.addEventListener("click", () => pickFreeChoiceNeta(focus.idx, id));
+      el.fcNetaGrid.appendChild(b);
+    });
+  }
+
+  function renderOyajiSpPanel(focus) {
+    el.spPocketSummary.innerHTML = "";
+    if (spBoard) {
+      const counts = { ryo: 0, tairyo: 0, pudding: 0, jp: 0, gag: 0 };
+      spBoard.forEach((v) => { if (v && counts[v] !== undefined) counts[v]++; });
+      Object.keys(counts).forEach((k) => {
+        if (counts[k] <= 0) return;
+        const info = GS.SP_POCKET_TYPES[k], sp = document.createElement("span");
+        sp.className = "sp-chip"; sp.style.background = info.color; sp.style.color = info.text;
+        sp.textContent = info.name + " ×" + counts[k]; el.spPocketSummary.appendChild(sp);
+      });
+    }
+    el.spMyStamps.textContent = String(focus.stamps);
+    el.spJpBtnVal.textContent = "スタンプ10 → " + save.jpPool.toLocaleString() + "枚";
+    el.spBetNoneBtn.classList.toggle("selected", focus.spBet === "none");
+    el.spBetPuddingBtn.classList.toggle("selected", focus.spBet === "pudding");
+    el.spBetJpBtn.classList.toggle("selected", focus.spBet === "jp");
+    el.spBetPuddingBtn.disabled = focus.stamps < GS.STAMP_COST_PUDDING;
+    el.spBetJpBtn.disabled = focus.stamps < GS.STAMP_COST_JP;
+    el.launchExBallBtn.textContent = isGuest() ? (focus.ready ? "準備OK（ホスト発射待ち）" : "賭け決定！") : "EXボール 発射！！";
+    el.launchExBallBtn.disabled = isGuest() && focus.ready;
+  }
+
+  function renderPayoutPanel(focus) {
+    el.payoutTotalText.textContent = "+" + focus.roundWinTotal.toLocaleString() + " MEDAL";
+    el.payoutDetails.innerHTML = "";
+    if (focus.roundLines.length === 0) {
+      const d = document.createElement("div"); d.className = "po-line";
+      d.innerHTML = "<span>今回はお皿ビンゴならず…</span><span>0枚</span>"; el.payoutDetails.appendChild(d);
+    } else {
+      focus.roundLines.forEach((ln) => {
+        const d = document.createElement("div"); d.className = "po-line";
+        const s1 = document.createElement("span"); s1.textContent = ln.label;
+        const s2 = document.createElement("strong"); s2.textContent = "+" + ln.val.toLocaleString() + "枚";
+        d.appendChild(s1); d.appendChild(s2); el.payoutDetails.appendChild(d);
+      });
+    }
+    el.nextRoundBtn.disabled = isGuest();
+    el.nextRoundBtn.textContent = isGuest() ? "ホストの次ゲーム開始待ち…" : "次のゲームへ！";
+  }
+
+  function renderMyPlates(focus) {
+    el.myPlatesLabel.textContent = focus.name + " の注文皿 (" + focus.plates.length + "/" + GS.MAX_PLATES_PER_ROUND + ")";
+    el.fcTicketBadge.classList.toggle("hidden", !focus.hasFreeChoice);
+    el.myPlatesList.innerHTML = "";
+    if (focus.plates.length === 0) {
+      el.myPlatesList.innerHTML = '<div class="empty-plates">上のメニューまたは「お好み」からお皿を注文しよう！</div>';
+      return;
+    }
+    const hits = getSeatEffectiveHitCounts(focus);
+    focus.plates.forEach((pl) => {
+      const missing = getMissingNetasForPlate(pl, hits);
+      const isReach = !pl.won && missing.length === 1;
+      const row = document.createElement("div");
+      row.className = "plate-row" + (pl.won ? " bingo" : isReach ? " reach" : "");
+
+      // マルチセット対応：同じネタが複数貫ある場合、当たった貫数分だけ順番に緑/青点灯させる！
+      const remHits = Object.assign({}, hits);
+      let fcLeft = focus.fcPickedNeta;
+      const netasHtml = pl.netas.map((nid) => {
+        let cls = "";
+        if (remHits[nid] && remHits[nid] > 0) {
+          remHits[nid]--;
+          if (fcLeft === nid) { cls = " free"; fcLeft = null; }
+          else cls = " hit";
+        }
+        return '<span class="pr-neta-pill' + cls + '"><img src="' + GS.SushiArt.getDataURL(nid) + '" alt="" />' + GS.NETA_MAP[nid].short + '</span>';
+      }).join("");
+      const stTxt = pl.won ? "ビンゴ!!" : isReach ? "リーチ!!" : ("あと" + missing.length);
+      row.innerHTML = '<div class="pr-left"><span class="pr-tag">' + GS.PLATE_TYPES[pl.type].name + (pl.mult > 1 ? "×" + pl.mult : "") + '</span><div class="pr-netas">' + netasHtml + '</div></div>' +
+        '<div class="pr-right"><span class="pr-pay">' + pl.payout.toLocaleString() + '枚</span><span class="pr-status">' + stTxt + '</span></div>';
+      el.myPlatesList.appendChild(row);
+    });
+  }
+
+  function syncFishingHud() {
+    const pIdx = isOnline() ? mySeatIdx : fishingLocalSeat, s = seats[pIdx];
+    el.fishingTimerText.textContent = GS.Fishing.timer.toFixed(1);
+    el.fishingMedalText.textContent = s.medals.toLocaleString();
+    el.fishingHaulText.textContent = "+" + s.fishEarned.toLocaleString();
+    const reach = getReachNetasForSeat(s);
+    el.fishingReachTicker.textContent = reach.length > 0
+      ? ("★ リーチネタを釣れば即ビンゴ!! → " + reach.map((id) => GS.NETA_MAP[id].name).join("・"))
+      : (GS.Fishing.isTairyo ? "光る魚群に網(20枚)を投げて大儲け!!" : "魚をタップして捕獲しよう！");
+    el.fishToolSingleBtn.classList.toggle("selected", fishingTool === "single");
+    el.fishToolNetBtn.classList.toggle("selected", fishingTool === "net");
+    rebuildFishingLocalSeatBar();
+  }
+
+  function syncSettingsUI() {
+    const pc = save.settings.playerCount || 1, guest = isGuest(), online = isOnline();
+    el.titlePlayerGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", Number(b.dataset.players) === pc));
+    el.onlineBringGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", (b.dataset.bring === "true") === !!save.settings.onlineBringMedals));
+    const rtpKey = guest ? guestRtpMode : save.settings.rtpMode;
+    const spKey = guest ? guestSpeedMode : save.settings.speed;
+    el.rtpGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b.dataset.rtp === rtpKey));
+    el.speedGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b.dataset.speed === spKey));
+    el.skipGagGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", (b.dataset.skip === "true") === !!save.settings.skipGag));
+    el.qualityGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b.dataset.quality === save.settings.quality));
+    el.soundGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", (b.dataset.muted === "true") === !!save.settings.muted));
+    el.stageFrame.classList.toggle("quality-ultra", save.settings.quality === "ultra");
+    el.settingsOnlineSub.textContent = online ? ("オンライン接続中: 部屋 " + GS.Network.roomCode + (isHost() ? "（ホスト）" : "（ゲスト）")) : "現在はオフライン（ローカル）";
+    el.openOnlineBtn.textContent = online ? "退出してタイトルへ" : "オンライン部屋を開く";
+    el.guestRuleNotice.classList.toggle("hidden", !guest);
+    el.rtpSettingRow.classList.toggle("disabled-row", guest);
+    el.speedSettingRow.classList.toggle("disabled-row", guest);
+  }
+
+  function renderDexModal() {
+    const st = save.stats;
+    const statItems = [
+      ["総ゲーム数", st.totalGames], ["総ビンゴ数", st.totalBingos], ["最高単発獲得", st.bestWin.toLocaleString()],
+      ["おやじSP突入", st.spCount], ["漁 / 大漁", st.ryoCount + " / " + st.tairyoCount], ["プリン / JP", st.puddingWins + " / " + st.jpWins]
+    ];
+    el.statsGrid.innerHTML = statItems.map(([k, v]) => '<div class="stat-box"><span class="stat-k">' + k + '</span><span class="stat-v">' + v + '</span></div>').join("");
+
+    el.netaDexGrid.innerHTML = "";
+    const tiers = [
+      [1, "★ 1個枠（超レア・6種）"], [2, "◆ 2個枠（レア・7種）"],
+      [3, "● 3個枠（標準・11種）"], [4, "▲ 4個枠（多め・7種）"], [5, "■ 5個枠（大量ファイブ枠・5種）"]
+    ];
+    tiers.forEach(([bp, label]) => {
+      const hdr = document.createElement("div"); hdr.className = "dex-group-title"; hdr.textContent = label;
+      el.netaDexGrid.appendChild(hdr);
+      (GS.NETA_BY_BASE[bp] || []).forEach((n) => {
+        const card = document.createElement("div"); card.className = "neta-dex-card";
+        card.innerHTML = '<img src="' + GS.SushiArt.getDataURL(n.id) + '" alt="' + n.name + '" />' +
+          '<div class="nd-name">' + n.name + '</div>' +
+          '<div class="nd-meta">当選 ' + (save.netaHits[n.id] || 0) + '回</div>';
+        el.netaDexGrid.appendChild(card);
+      });
+    });
+
+    el.gagCountText.textContent = save.gagsSeen.length + "/" + GS.OYAJI_GAGS.length;
+    el.gagDexList.innerHTML = "";
+    GS.OYAJI_GAGS.forEach((g, idx) => {
+      const seen = save.gagsSeen.includes(g.id), d = document.createElement("div");
+      d.className = "gag-item" + (seen ? "" : " locked");
+      d.textContent = "#" + (idx + 1) + " " + (seen ? g.line : "？？？（おやじSPで解放）");
+      el.gagDexList.appendChild(d);
+    });
+  }
+
+  function loop(nowMs) {
+    if (!lastMs) lastMs = nowMs;
+    const dt = Math.min(0.05, Math.max(0, (nowMs - lastMs) / 1000));
+    lastMs = nowMs;
+    const quality = save.settings.quality;
+    GS.Wheel.update(dt, quality);
+
+    const centerInfo = {
+      showOyaji: phase === "OYAJI_SP_BET" || phase === "OYAJI_SP_BALL",
+      title: phase === "BET" ? "ご注文どうぞ！" : phase === "FREE_CHOICE" ? "フリーチョイス!" : phase === "OYAJI_SP_BET" ? "おやじSP!!" : phase === "OYAJI_SP_BALL" ? "EXボール!!" : phase === "PAYOUT" ? "お会計！" : "ガッポリすし",
+      sub: phase === "BET" ? (roundBoard ? roundBoard.patternName : "お皿を注文しよう") : phase === "FREE_CHOICE" ? "空きネタを1つタップ！" : phase === "OYAJI_SP_BET" ? "スタンプ賭けを選んで発射" : phase === "OYAJI_SP_BALL" ? "運命の13ポケット抽選!" : phase === "PAYOUT" ? ("合計 +" + seats[getFocusSeatIdx()].roundWinTotal.toLocaleString() + "枚") : ("第 " + ballNumber + " 球 抽選中…"),
+      extra: (phase === "BALL_1_3" || phase === "BALL_4_5") ? ("残り " + (5 - ballNumber) + " 球") : (phase === "BET" ? "全36種から毎ゲーム厳選!" : "")
+    };
+    GS.Wheel.render(wheelCtx, quality, centerInfo);
+
+    if (phase === "FISHING" && GS.Fishing.active) {
+      GS.Fishing.update(dt, isGuest());
+      GS.Fishing.render(fishCtx, quality, isOnline() ? mySeatIdx : fishingLocalSeat);
+      el.fishingTimerText.textContent = GS.Fishing.timer.toFixed(1);
+      if (isHost()) {
+        fishSnapAccum += dt;
+        if (fishSnapAccum >= (GS.ONLINE_CONFIG.fishSnapIntervalSec || 0.085)) {
+          fishSnapAccum = 0; GS.Network.broadcast(GS.Fishing.buildSnapshot());
+        }
+      }
+    }
+    global.requestAnimationFrame(loop);
   }
 
   function switchTitleTab(mode) {
@@ -407,1661 +1327,163 @@
     el.onlineSetupBox.classList.toggle("hidden", mode !== "online");
   }
 
-  function renderOnlineLobby() {
-    const inRoom = isOnline();
-    el.onlineEntryRow.classList.toggle("hidden", inRoom);
-    el.onlineLobbyBox.classList.toggle("hidden", !inRoom);
-    if (!inRoom) return;
-
-    el.lobbyRoomCode.textContent = FH.Network.roomCode || "----";
-    el.hudRoomCode.textContent = FH.Network.roomCode || "----";
-    el.lobbyStartBtn.classList.toggle("hidden", !isHost());
-    if (isGuest()) setOnlineStatus("接続中（ホストが開始するまで待機中…）", "ok");
-
-    el.lobbyMemberList.innerHTML = "";
-    for (let i = 0; i < 4; i++) {
-      const st = onlinePlayersState[i];
-      const div = document.createElement("div");
-      div.className = "lobby-member" + (st.active ? "" : " empty");
-      const roleTag = i === 0 ? " [HOST]" : (i === mySeatIdx ? " [あなた]" : "");
-      const dot = document.createElement("span");
-      dot.className = "member-dot";
-      dot.style.background = FH.PLAYER_THEMES[i].color;
-      const labelSpan = document.createElement("span");
-      labelSpan.textContent = FH.PLAYER_THEMES[i].label + " " + (st.active ? (st.name + roleTag) : "空き");
-      div.appendChild(dot);
-      div.appendChild(labelSpan);
-      el.lobbyMemberList.appendChild(div);
-    }
-  }
-
-  function resetRoomPlayersForHost(hostName) {
-    for (let i = 0; i < 4; i++) {
-      onlinePlayersState[i] = {
-        active: i === 0,
-        name: i === 0 ? (hostName || "P1") : ("P" + (i + 1)),
-        medals: FH.INITIAL_MEDALS,
-        betIndex: FH.DEFAULT_BET_INDEX,
-        laserCharge: 0,
-        autoFire: false
-      };
-    }
-  }
-
-  function buildLobbyPayload() {
-    return {
-      t: "lobby",
-      roomCode: FH.Network.roomCode,
-      started,
-      rtpMode: save.settings.rtpMode,
-      rouletteEnabled: !!save.settings.rouletteEnabled,
-      players: onlinePlayersState.map((s) => ({ active: s.active, name: s.name, medals: s.medals, betIndex: s.betIndex, laserCharge: Math.floor(s.laserCharge) }))
-    };
-  }
-
-  function broadcastLobby() {
-    if (!isHost()) return;
-    renderOnlineLobby();
-    applySeatLayout();
-    syncHud();
-    FH.Network.broadcast(buildLobbyPayload());
-  }
-
-  function leaveOnlineAndResetToSolo(toastMsg) {
-    FH.Network.disconnect(true);
-    netMode = "local";
-    mySeatIdx = 0;
-    started = false;
-    laserBeams = [];
-    bullets = [];
-    nets = [];
-    FH.Roulette.clearAll();
-    applySeatLayout();
-    renderOnlineLobby();
-    el.titleOverlay.classList.remove("hidden");
-    el.settingsModal.classList.add("hidden");
-    pausedModal = false;
-    syncSettingsUI();
-    syncHud();
-    if (toastMsg) showToast(toastMsg, 3500);
-  }
-
-  function initNetworkCallbacks() {
-    FH.Network.init({
-      status(msg, kind) {
-        setOnlineStatus(msg, kind);
-      },
-      hostReady(info) {
-        netMode = "host";
-        mySeatIdx = 0;
-        resetRoomPlayersForHost(info.name);
-        applySeatLayout();
-        renderOnlineLobby();
-        syncSettingsUI();
-        syncHud();
-      },
-      guestConnected() {
-        // hello 待ち
-      },
-      guestLeft(info) {
-        const s = info.seat;
-        if (onlinePlayersState[s]) {
-          const oldName = onlinePlayersState[s].name;
-          onlinePlayersState[s].active = false;
-          players[s].pointerDown = false;
-          players[s].keyShoot = false;
-          players[s].laserArmed = false;
-          showToast(oldName + " が退出しました");
-        }
-        broadcastLobby();
-      },
-      hostMessage(seat, msg) {
-        if (!isHost()) return;
-        const ps = onlinePlayersState[seat];
-        const p = players[seat];
-        if (!ps || !p) return;
-
-        if (msg.t === "hello") {
-          ps.active = true;
-          ps.name = FH.Storage.sanitizeNickname(msg.name) || ("P" + (seat + 1));
-          ps.medals = FH.INITIAL_MEDALS;
-          ps.betIndex = FH.DEFAULT_BET_INDEX;
-          ps.laserCharge = 0;
-          ps.autoFire = false;
-          FH.Network.sendToGuest(seat, {
-            t: "welcome",
-            yourIdx: seat,
-            roomCode: FH.Network.roomCode,
-            started,
-            stageIndex,
-            stageElapsed,
-            feverTimer,
-            freezeTimer,
-            comboCount,
-            rtpMode: save.settings.rtpMode,
-            rouletteEnabled: !!save.settings.rouletteEnabled,
-            players: onlinePlayersState.map((s) => ({ active: s.active, name: s.name, medals: s.medals, betIndex: s.betIndex, laserCharge: Math.floor(s.laserCharge) }))
-          });
-          showToast(ps.name + " が P" + (seat + 1) + " で参加しました!");
-          broadcastLobby();
-          if (started) FH.Network.sendToGuest(seat, buildSnapshotPayload());
-        } else if (msg.t === "aim") {
-          p.pointerX = Number(msg.px) || p.x;
-          p.pointerY = Number(msg.py) || p.y;
-          p.angle = clampAngleForSeat(Number(msg.ang) || p.angle, p.isTop);
-        } else if (msg.t === "fire") {
-          if (Number.isInteger(msg.betIndex) && msg.betIndex >= 0 && msg.betIndex < FH.BET_STEPS.length) ps.betIndex = msg.betIndex;
-          if (Number.isFinite(msg.ang)) p.angle = clampAngleForSeat(msg.ang, p.isTop);
-          p.lockOnMode = msg.lockId != null;
-          p.lockedFishId = msg.lockId != null ? msg.lockId : null;
-          firePlayerBullet(seat);
-        } else if (msg.t === "bet") {
-          if (Number.isInteger(msg.betIndex) && msg.betIndex >= 0 && msg.betIndex < FH.BET_STEPS.length) ps.betIndex = msg.betIndex;
-          syncMedalHud();
-        } else if (msg.t === "laser") {
-          if (ps.laserCharge >= FH.LASER_MIN_FIRE) {
-            const spend = Math.max(FH.LASER_MIN_FIRE, Math.min(Math.floor(ps.laserCharge), Number(msg.spend) || Math.floor(ps.laserCharge)));
-            fireLaserBeam(seat, Number(msg.tx) || W / 2, Number(msg.ty) || H / 2, spend);
-          }
-        } else if (msg.t === "refill") {
-          if (ps.medals < FH.REFILL_THRESHOLD) grantRefillForPlayer(seat);
-        }
-      },
-      guestMessage(msg) {
-        if (!isGuest() && msg.t !== "welcome") return;
-        if (msg.t === "welcome") {
-          netMode = "guest";
-          mySeatIdx = msg.yourIdx;
-          guestRtpMode = msg.rtpMode || "normal";
-          guestRouletteEnabled = msg.rouletteEnabled !== false;
-          stageIndex = msg.stageIndex || 0;
-          stageElapsed = msg.stageElapsed || 0;
-          feverTimer = msg.feverTimer || 0;
-          freezeTimer = msg.freezeTimer || 0;
-          comboCount = msg.comboCount || 0;
-          applyPlayersMetaFromHost(msg.players);
-          applySeatLayout();
-          renderOnlineLobby();
-          syncSettingsUI();
-          syncHud();
-          if (msg.started) {
-            started = true;
-            el.titleOverlay.classList.add("hidden");
-            showToast("P" + (mySeatIdx + 1) + " で途中参加しました!");
-          }
-        } else if (msg.t === "lobby") {
-          guestRtpMode = msg.rtpMode || guestRtpMode;
-          guestRouletteEnabled = msg.rouletteEnabled !== false;
-          applyPlayersMetaFromHost(msg.players);
-          applySeatLayout();
-          renderOnlineLobby();
-          syncSettingsUI();
-          syncHud();
-        } else if (msg.t === "start") {
-          started = true;
-          stageIndex = msg.stageIndex || 0;
-          stageElapsed = 0;
-          players[mySeatIdx].pointerDown = false;
-          players[mySeatIdx].keyShoot = false;
-          players[mySeatIdx].laserArmed = false;
-          el.titleOverlay.classList.add("hidden");
-          FH.Audio.unlock(getCurrentStage().ambientType);
-          stageBanner = { title: "ONLINE START!", sub: getCurrentStage().name, timer: 0, dur: 1.9 };
-          if (FH.Audio) FH.Audio.playStageChange();
-          syncHud();
-        } else if (msg.t === "snap") {
-          applySnapshotOnGuest(msg);
-        } else if (msg.t === "shot") {
-          bullets.push({
-            owner: msg.o, playerIdx: msg.p, color: msg.c, netKey: msg.nk,
-            bet: msg.b, x: msg.x, y: msg.y, vx: msg.vx, vy: msg.vy, bounces: 0, lockTargetId: msg.lk
-          });
-          if (msg.p >= 0 && msg.p !== mySeatIdx && players[msg.p]) {
-            players[msg.p].angle = Math.atan2(msg.vy, msg.vx);
-            players[msg.p].recoil = 9; players[msg.p].flash = 0.9;
-          }
-          if (msg.o === "player" && msg.p !== mySeatIdx && FH.Audio) FH.Audio.playShot(msg.b);
-        } else if (msg.t === "net") {
-          spawnNet(msg.x, msg.y, msg.b, msg.o, msg.nk);
-          if (msg.p === mySeatIdx && FH.Audio) FH.Audio.playNetHit(msg.b);
-        } else if (msg.t === "catch") {
-          applyRemoteCatchFX(msg);
-        } else if (msg.t === "laser_fx") {
-          const tierObj = FH.getLaserTier(msg.spend);
-          if (tierObj) {
-            const chargeDur = (tierObj.tier === 6 && save.settings.quality !== "ultra") ? 0.65 : 0;
-            laserBeams.push({
-              playerIdx: msg.p, spentPct: msg.spend, tierObj,
-              ox: msg.ox, oy: msg.oy, isTop: msg.isTop, angle: msg.ang,
-              segments: buildLaserSegments(msg.ox, msg.oy, msg.ang, tierObj.bounces),
-              chargePhase: chargeDur > 0, chargeAge: 0, chargeDur,
-              age: 0, duration: msg.dur, hitCooldowns: {}, lightningTick: 0, isRemote: true
-            });
-            if (FH.Audio) FH.Audio.playLaserTier(tierObj.tier, msg.dur);
-            if (save.settings.quality !== "ultra") shakeMag = Math.max(shakeMag, tierObj.shake);
-          }
-        } else if (msg.t === "stage") {
-          prevStage = getCurrentStage();
-          stageIndex = msg.st; transitionTimer = 0; stageElapsed = 0;
-          stageBanner = { title: msg.man ? "STAGE SWITCH" : "STAGE CHANGE!", sub: getCurrentStage().name, timer: 0, dur: 2.3 };
-          if (FH.Audio) { FH.Audio.playStageChange(); FH.Audio.setStageAmbient(getCurrentStage().ambientType); }
-        } else if (msg.t === "rl_start") {
-          FH.Roulette.playRemote(msg.payload);
-        } else if (msg.t === "rl_skip") {
-          FH.Roulette.trySkip(true);
-        } else if (msg.t === "rl_end") {
-          FH.Roulette.clearAll();
-        }
-      },
-      ping(ms) {
-        el.onlinePingChip.textContent = ms + "ms";
-      },
-      hostLost() {
-        leaveOnlineAndResetToSolo("ホストとの接続が切れました");
-      },
-      disconnected() {}
-    });
-  }
-
-  function applyPlayersMetaFromHost(list) {
-    if (!Array.isArray(list)) return;
-    for (let i = 0; i < 4; i++) {
-      const m = list[i];
-      if (!m) continue;
-      onlinePlayersState[i].active = !!m.active;
-      onlinePlayersState[i].name = m.name || ("P" + (i + 1));
-      onlinePlayersState[i].medals = Number.isFinite(m.medals) ? m.medals : 500;
-      if (i !== mySeatIdx && Number.isInteger(m.betIndex)) onlinePlayersState[i].betIndex = m.betIndex;
-      onlinePlayersState[i].laserCharge = Number.isFinite(m.laserCharge) ? m.laserCharge : 0;
-    }
-  }
-
-  function buildSnapshotPayload() {
-    const fArr = [];
-    for (let i = 0; i < fishes.length; i++) {
-      const f = fishes[i];
-      fArr.push([
-        f.id, FH.FISH_INDEX_MAP[f.spec.id] || 0,
-        Math.round(f.x), Math.round(f.y),
-        Math.round(f.vx), Math.round(f.vy),
-        Math.round(f.phase * 10) / 10,
-        Math.round(f.hitFlash * 100) / 100,
-        f.frozen ? 1 : 0, f.hits
-      ]);
-    }
-    return {
-      t: "snap",
-      st: stageIndex, se: Math.round(stageElapsed * 10) / 10,
-      fz: Math.round(freezeTimer * 10) / 10, fv: Math.round(feverTimer * 10) / 10, cb: comboCount,
-      rtp: save.settings.rtpMode, rl: !!save.settings.rouletteEnabled,
-      ps: onlinePlayersState.map((s, i) => [s.active ? 1 : 0, s.medals, s.betIndex, Math.floor(s.laserCharge), Math.round(players[i].angle * 100) / 100]),
-      f: fArr
-    };
-  }
-
-  function applySnapshotOnGuest(snap) {
-    stageIndex = snap.st;
-    stageElapsed = snap.se;
-    freezeTimer = snap.fz;
-    feverTimer = snap.fv;
-    comboCount = snap.cb;
-    guestRtpMode = snap.rtp || guestRtpMode;
-    guestRouletteEnabled = snap.rl !== false;
-
-    if (Array.isArray(snap.ps)) {
-      for (let i = 0; i < 4; i++) {
-        const psArr = snap.ps[i];
-        if (!psArr) continue;
-        onlinePlayersState[i].active = psArr[0] === 1;
-        onlinePlayersState[i].medals = psArr[1];
-        if (i !== mySeatIdx) onlinePlayersState[i].betIndex = psArr[2];
-        onlinePlayersState[i].laserCharge = psArr[3];
-        if (i !== mySeatIdx) players[i].angle = psArr[4];
-      }
-    }
-
-    const seen = new Set();
-    const arr = snap.f || [];
-    for (let i = 0; i < arr.length; i++) {
-      const a = arr[i];
-      const id = a[0], spec = FH.FISH_SPECS[a[1]] || FH.FISH_SPECS[0];
-      seen.add(id);
-      let existing = fishById.get(id);
-      if (existing) {
-        existing.spec = spec;
-        existing.netTx = a[2]; existing.netTy = a[3];
-        existing.vx = a[4]; existing.vy = a[5];
-        existing.phase = a[6]; existing.hitFlash = Math.max(existing.hitFlash, a[7]);
-        existing.frozen = a[8] === 1; existing.hits = a[9];
-      } else {
-        existing = {
-          id, spec, x: a[2], y: a[3], netTx: a[2], netTy: a[3],
-          vx: a[4], vy: a[5], baseSpeed: Math.hypot(a[4], a[5]),
-          phase: a[6], age: 0, hitFlash: a[7], frozen: a[8] === 1, hits: a[9], fleeing: false
-        };
-        fishes.push(existing);
-        fishById.set(id, existing);
-      }
-    }
-    for (let i = fishes.length - 1; i >= 0; i--) {
-      if (!seen.has(fishes[i].id)) {
-        fishById.delete(fishes[i].id);
-        fishes.splice(i, 1);
-      }
-    }
-  }
-
-  function applyRemoteCatchFX(msg) {
-    const p = players[msg.pIdx] || players[0];
-    const spec = FH.FISH_MAP[msg.specId];
-    const isMine = msg.pIdx === mySeatIdx;
-
-    if (msg.fishId) {
-      const f = fishById.get(msg.fishId);
-      if (f) {
-        const idx = fishes.indexOf(f);
-        if (idx !== -1) fishes.splice(idx, 1);
-        fishById.delete(msg.fishId);
-      }
-    }
-
-    if (isMine && spec) {
-      FH.Storage.recordCatch(spec.id, msg.amount || 0, msg.rlMult || 0);
-      if (msg.cb > 0) FH.Storage.recordCombo(msg.cb);
-    }
-
-    spawnBurstParticles(msg.x, msg.y, msg.isBig ? "#ffe066" : p.color, msg.isBig ? 22 : 10);
-    spawnCoinShower(msg.x, msg.y, Math.min(24, msg.coins || 8), p.x, p.y);
-    if (msg.prob !== undefined && spec && shouldShowProbPopup(spec) && isMine) {
-      addFloatingText(msg.x, msg.y - 28, formatProb(msg.prob) + " GET!", getProbColor(msg.prob), 22, 1.0);
-    }
-    if (msg.amount > 0) {
-      addFloatingText(msg.x, msg.y - 4, p.label + " +" + msg.amount.toLocaleString(), msg.isBig ? "#ffe675" : p.color, msg.isBig ? 32 : 22);
-    }
-    if (msg.fx === "bomb") { if (FH.Audio) FH.Audio.playBomb(); shockwaves.push({ x: msg.x, y: msg.y, r: 14, maxR: 320, life: 0, maxLife: 0.58, color: "rgba(255,140,65," }); }
-    else if (msg.fx === "thunder") { if (FH.Audio) FH.Audio.playThunder(); }
-    else if (msg.fx === "freeze") { if (FH.Audio) FH.Audio.playFreeze(); freezeTimer = 5.0; }
-    else if (msg.fx === "fever") { if (FH.Audio) FH.Audio.playFeverStart(); spawnConfetti(W / 2, H / 2 - 40, 60); }
-    else if (msg.fx === "blackhole") { if (FH.Audio) FH.Audio.playBlackhole(); }
-    else if (msg.fx === "laser_fish") { if (FH.Audio) FH.Audio.playLaserChargeUp(); addFloatingText(msg.x, msg.y - 48, p.label + " LASER!", "#ff9ef5", 30); }
-    else if (msg.isBig && FH.Audio) FH.Audio.playBigWin();
-    else if (isMine && FH.Audio) FH.Audio.playCoin(msg.amount >= 30, msg.cb);
-  }
-
-  // =========================================================================
-  // ワイド回遊AI & 3段階スポーン（ローカル＆ホスト権威）
-  // =========================================================================
-  function pickWaypoint() { return { x: 140 + Math.random() * (W - 280), y: 130 + Math.random() * (H - 260) }; }
-  function pickExitPoint(cx, cy) {
-    const edges = [
-      { x: -300, y: 150 + Math.random() * (H - 300) }, { x: W + 300, y: 150 + Math.random() * (H - 300) },
-      { x: 200 + Math.random() * (W - 400), y: -220 }, { x: 200 + Math.random() * (W - 400), y: H + 220 }
-    ];
-    edges.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
-    return Math.random() < 0.7 ? edges[0] : edges[1];
-  }
-  function pickSpawnPointAndTarget(spec) {
-    const margin = Math.max(100, spec.drawW * 0.65), side = Math.random();
-    let x, y;
-    if (side < 0.38) { x = -margin; y = 130 + Math.random() * (H - 260); }
-    else if (side < 0.76) { x = W + margin; y = 130 + Math.random() * (H - 260); }
-    else if (side < 0.88) { x = 180 + Math.random() * (W - 360); y = -110; }
-    else { x = Math.random() < 0.5 ? -margin : W + margin; y = Math.random() < 0.5 ? 120 : H - 170; }
-    return { x, y, wp: pickWaypoint() };
-  }
-  function pickWeightedSpec(category, stage) {
-    const pool = FH.FISH_BY_CAT[category];
-    if (!pool || pool.length === 0) return FH.FISH_SPECS[0];
-    let total = 0;
-    const weights = pool.map((s) => { const w = s.baseWeight * ((stage.boosts && stage.boosts[s.id]) ? stage.boosts[s.id] : 1.0); total += w; return w; });
-    let r = Math.random() * total;
-    for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return pool[i]; }
-    return pool[pool.length - 1];
-  }
-  function pickCategory(ratios) {
-    const r = Math.random();
-    return r < ratios.small ? "small" : r < ratios.small + ratios.medium ? "medium" : r < ratios.small + ratios.medium + ratios.boss ? "boss" : "special";
-  }
-  function countByCategory(cat) {
-    let c = 0; for (let i = 0; i < fishes.length; i++) if (!fishes[i].fleeing && fishes[i].spec.category === cat) c++; return c;
-  }
-  function createFishInstance(spec, x, y, wp, baseSpeed) {
-    const ang = Math.atan2(wp.y - y, wp.x - x);
-    const spd = baseSpeed || (spec.speed[0] + Math.random() * (spec.speed[1] - spec.speed[0]));
-    const inst = {
-      id: fishSeq++, spec, x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-      baseSpeed: spd, tx: wp.x, ty: wp.y,
-      roamTurnsLeft: spec.category === "boss" ? 3 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 3),
-      dashTimer: spec.dashy ? (2.0 + Math.random() * 3.0) : 999, dashActive: 0, fleeBoostTimer: 0,
-      turnRate: spec.category === "boss" ? 1.45 : spec.category === "small" ? 3.2 : 2.2,
-      swerveAmp: spec.swimMode === "seahorse" ? 28 : spec.category === "small" ? 22 : 13,
-      swerveFreq: 1.5 + Math.random() * 1.4, phase: Math.random() * TWO_PI, age: 0, hitFlash: 0, hits: 0,
-      fleeing: false, frozen: freezeTimer > 0
-    };
-    fishById.set(inst.id, inst);
-    return inst;
-  }
-  function spawnOneFish(spec, isBossAlert) {
-    const sp = pickSpawnPointAndTarget(spec);
-    fishes.push(createFishInstance(spec, sp.x, sp.y, sp.wp, null));
-    if (isBossAlert && spec.category === "boss") {
-      alertBanner = { text: "⚠ 大物出現！ " + spec.name + " (" + spec.multLabel + ")", timer: 0, dur: 2.6 };
-      if (FH.Audio) FH.Audio.playBossAlert();
-    }
-  }
-  function spawnFormation(stage, allowMedium) {
-    const cat = allowMedium && Math.random() < 0.36 ? "medium" : "small";
-    const pool = FH.FISH_BY_CAT[cat].filter((s) => s.schoolSize[1] >= (cat === "small" ? 2 : 1));
-    const spec = pool.length > 0 ? pickWeightedSpec(cat, stage) : pickWeightedSpec("small", stage);
-    const count = cat === "small" ? (spec.schoolSize[0] + Math.floor(Math.random() * (spec.schoolSize[1] - spec.schoolSize[0] + 1))) : (2 + Math.floor(Math.random() * 2));
-    const sp = pickSpawnPointAndTarget(spec), spd = (spec.speed[0] + spec.speed[1]) * 0.56;
-    const dx = sp.wp.x - sp.x, dy = sp.wp.y - sp.y, len = Math.max(1, Math.hypot(dx, dy));
-    const nx = -dy / len, ny = dx / len, spread = spec.radius * 2.3 + 14;
-    for (let i = 0; i < count; i++) {
-      const back = i * spread * 0.72, side = (i - (count - 1) / 2) * spread * 0.55;
-      const wpOff = { x: Math.max(140, Math.min(W - 140, sp.wp.x + nx * side * 0.85)), y: Math.max(130, Math.min(H - 140, sp.wp.y + ny * side * 0.85)) };
-      const inst = createFishInstance(spec, sp.x - (dx / len) * back + nx * side, sp.y - (dy / len) * back + ny * side, wpOff, spd);
-      inst.roamTurnsLeft = 2 + Math.floor(Math.random() * 2);
-      fishes.push(inst);
-    }
-  }
-  function spawnOpeningRushBurst(stage) {
-    spawnFormation(stage, false); spawnFormation(stage, false); spawnFormation(stage, true);
-    const preFill = save.settings.quality === "ultra" ? 7 : 12;
-    for (let i = 0; i < preFill; i++) {
-      const spec = i < preFill * 0.65 ? pickWeightedSpec("small", stage) : pickWeightedSpec("medium", stage);
-      fishes.push(createFishInstance(spec, 180 + Math.random() * (W - 360), 150 + Math.random() * (H - 300), pickWaypoint(), null));
-    }
-  }
-  function scatterNearbyFish(ox, oy, radius) {
-    for (let i = 0; i < fishes.length; i++) {
-      const f = fishes[i];
-      if (f.frozen || f.fleeing || f.spec.category === "boss") continue;
-      const dx = f.x - ox, dy = f.y - oy, d = Math.hypot(dx, dy);
-      if (d > 1 && d < radius) { f.fleeBoostTimer = 0.85; f.tx = Math.max(80, Math.min(W - 80, f.x + (dx / d) * 340)); f.ty = Math.max(120, Math.min(H - 130, f.y + (dy / d) * 290)); }
-    }
-  }
-  function triggerNextStage(isManual) {
-    if (isGuest()) return;
-    prevStage = getCurrentStage();
-    stageIndex = (stageIndex + 1) % FH.STAGES.length;
-    const nextStage = getCurrentStage();
-    FH.Storage.recordStageVisit(nextStage.id);
-    transitionTimer = 0; stageElapsed = 0; signatureBossSpawned = false; pendingStageSwitch = false; preloadedNextIdx = -1;
-    for (let i = 0; i < fishes.length; i++) { const f = fishes[i]; f.fleeing = true; f.vx = (f.x < W / 2 ? -1 : 1) * Math.max(360, Math.abs(f.vx) * 3.0); f.vy *= 0.35; }
-    curtainBubbles = [];
-    if (save.settings.quality !== "ultra") {
-      const cnt = save.settings.quality === "light" ? 42 : 95;
-      for (let i = 0; i < cnt; i++) curtainBubbles.push({ x: Math.random() * W, y: H + Math.random() * 280, r: 16 + Math.random() * 34, vy: 720 + Math.random() * 520, alpha: 0.42 + Math.random() * 0.4 });
-    }
-    stageBanner = { title: isManual ? "STAGE SWITCH" : "STAGE CHANGE!", sub: nextStage.name, timer: 0, dur: 2.3 };
-    if (FH.Audio) { FH.Audio.playStageChange(); FH.Audio.setStageAmbient(nextStage.ambientType); }
-    spawnOpeningRushBurst(nextStage);
-    if (isHost()) FH.Network.broadcast({ t: "stage", st: stageIndex, man: !!isManual });
-    syncHud();
-  }
-
-  // =========================================================================
-  // 発射・大網範囲・レーザー
-  // =========================================================================
-  function getTargetAngleForPlayer(pIdx) {
-    const p = players[pIdx];
-    if (p.lockOnMode && p.lockedFishId !== null) {
-      const t = fishById.get(p.lockedFishId);
-      if (t) return Math.atan2(t.y - p.y, t.x - p.x);
-      p.lockedFishId = null;
-    }
-    return clampAngleForSeat(p.angle, p.isTop);
-  }
-  function addLaserCharge(pIdx, amount) {
-    const ps = getPlayerState(pIdx), mode = getModeObj();
-    if (ps.laserCharge >= FH.LASER_MAX_CHARGE) return;
-    ps.laserCharge = Math.min(FH.LASER_MAX_CHARGE, ps.laserCharge + amount * (feverTimer > 0 ? 2.0 : 1.0) * (mode.laserGainScale || 1.0));
-    if (!isOnline()) FH.Storage.markDirty();
-  }
-  function firePlayerBullet(pIdx) {
-    if (!started || pausedModal || FH.Roulette.hasActiveOverlay() || hitstopTimer > 0) return;
-    const p = players[pIdx], ps = getPlayerState(pIdx), bet = FH.BET_STEPS[ps.betIndex] || 5;
-    if (ps.medals < bet) {
-      ps.autoFire = false; syncHud();
-      addFloatingText(p.x, p.y + (p.isTop ? 74 : -78), p.label + " メダル不足!", p.color, 20);
-      return;
-    }
-
-    // ゲストはホストへ送信＋ローカル反動フィードバックのみ
-    if (isGuest() && pIdx === mySeatIdx) {
-      const ang = getTargetAngleForPlayer(pIdx);
-      p.angle = ang; p.recoil = 10; p.flash = 1.0;
-      FH.Network.sendToHost({ t: "fire", ang, betIndex: ps.betIndex, lockId: (p.lockOnMode && p.lockedFishId !== null) ? p.lockedFishId : null });
-      if (FH.Audio) FH.Audio.playShot(bet);
-      return;
-    }
-
-    const ql = getQLimits();
-    if (bullets.filter((b) => b.owner === "player").length >= ql.maxBulletsPlayer) return;
-    ps.medals -= bet;
-    if (!isOnline()) FH.Storage.markDirty();
-    addLaserCharge(pIdx, 0.8 + bet * 0.20);
-
-    const ang = (p.lockOnMode && p.lockedFishId !== null) ? getTargetAngleForPlayer(pIdx) : clampAngleForSeat(p.angle, p.isTop);
-    p.angle = ang; p.recoil = 10; p.flash = 1.0;
-
-    const spd = 920, muzzleDist = bet >= 50 ? 64 : bet >= 20 ? 58 : 50;
-    const bx = p.x + Math.cos(ang) * muzzleDist, by = p.y + Math.sin(ang) * muzzleDist;
-    const vx = Math.cos(ang) * spd, vy = Math.sin(ang) * spd;
-    const nk = bet >= 50 ? "netRainbow" : p.netKey;
-    const lk = (p.lockOnMode && p.lockedFishId !== null) ? p.lockedFishId : null;
-    bullets.push({ owner: "player", playerIdx: pIdx, color: p.color, netKey: nk, bet, x: bx, y: by, vx, vy, bounces: 0, lockTargetId: lk });
-    if (isHost()) FH.Network.broadcast({ t: "shot", o: "player", p: pIdx, x: bx, y: by, vx, vy, b: bet, c: p.color, nk, lk });
-    if (FH.Audio) FH.Audio.playShot(bet);
-    syncMedalHud();
-  }
-
-  function buildLaserSegments(ox, oy, ang, maxBounces) {
-    const segs = []; let cx = ox, cy = oy, dx = Math.cos(ang), dy = Math.sin(ang);
-    for (let b = 0; b <= maxBounces; b++) {
-      let bestT = 2600, hitWall = "";
-      if (dx > 0.0001) { const t = (W - cx) / dx; if (t > 2 && t < bestT) { bestT = t; hitWall = "x"; } }
-      if (dx < -0.0001) { const t = (0 - cx) / dx; if (t > 2 && t < bestT) { bestT = t; hitWall = "x"; } }
-      if (dy > 0.0001) { const t = (H - cy) / dy; if (t > 2 && t < bestT) { bestT = t; hitWall = "y"; } }
-      if (dy < -0.0001) { const t = (0 - cy) / dy; if (t > 2 && t < bestT) { bestT = t; hitWall = "y"; } }
-      const nx = cx + dx * bestT, ny = cy + dy * bestT;
-      segs.push({ x1: cx, y1: cy, x2: nx, y2: ny });
-      if (!hitWall || b === maxBounces) break;
-      cx = Math.max(1, Math.min(W - 1, nx)); cy = Math.max(1, Math.min(H - 1, ny));
-      if (hitWall === "x") dx = -dx; else dy = -dy;
-    }
-    return segs;
-  }
-
-  function fireLaserBeam(pIdx, tx, ty, forcedSpend) {
-    const p = players[pIdx], ps = getPlayerState(pIdx);
-    const spend = forcedSpend || getPlayerLaserSpend(pIdx);
-    if (spend < FH.LASER_MIN_FIRE) return;
-    p.laserArmed = false;
-
-    if (isGuest() && pIdx === mySeatIdx) {
-      FH.Network.sendToHost({ t: "laser", tx, ty, spend });
-      syncHud();
-      return;
-    }
-
-    const tierObj = FH.getLaserTier(spend);
-    if (!tierObj) return;
-    ps.laserCharge = Math.max(0, ps.laserCharge - spend);
-    if (!isOnline()) { FH.Storage.markDirty(); FH.Storage.flush(true); }
-
-    const duration = FH.calcLaserDuration(spend);
-    const ang = clampAngleForSeat(Math.atan2(ty - p.y, tx - p.x), p.isTop);
-    p.angle = ang;
-    const chargeDur = (tierObj.tier === 6 && save.settings.quality !== "ultra") ? 0.65 : 0;
-
-    laserBeams.push({
-      playerIdx: pIdx, spentPct: spend, tierObj,
-      ox: p.x, oy: p.y, isTop: p.isTop, angle: ang,
-      segments: buildLaserSegments(p.x, p.y, ang, tierObj.bounces),
-      chargePhase: chargeDur > 0, chargeAge: 0, chargeDur,
-      age: 0, duration, hitCooldowns: {}, lightningTick: 0
-    });
-    if (isHost()) FH.Network.broadcast({ t: "laser_fx", p: pIdx, spend, ox: p.x, oy: p.y, ang, dur: duration, isTop: p.isTop });
-    shakeMag = Math.max(shakeMag, save.settings.quality === "ultra" ? 0 : tierObj.shake);
-    if (FH.Audio) FH.Audio.playLaserTier(tierObj.tier, duration);
-    if (tierObj.tier >= 2) addFloatingText(W / 2, H / 2 - 120, p.label + " " + tierObj.name + " (" + duration.toFixed(1) + "秒)", tierObj.tier >= 5 ? "#fff48a" : "#80f4ff", 34);
-    if (tierObj.confetti > 0 && save.settings.quality !== "ultra") spawnConfetti(W / 2, H * 0.45, tierObj.confetti);
-    syncHud();
-  }
-
-  function pointToSegmentDist(px, py, x1, y1, x2, y2) {
-    const dx = x2 - x1, dy = y2 - y1, lenSq = dx * dx + dy * dy;
-    if (lenSq === 0) return Math.hypot(px - x1, py - y1);
-    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
-    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-  }
-  function spawnNet(x, y, bet, owner, netKey) {
-    const ql = getQLimits(); if (nets.length >= ql.maxNets) nets.shift();
-    const radius = owner === "player" ? FH.getNetRadius(bet) : 40;
-    nets.push({ x, y, radius, bet, owner, netKey, age: 0, life: owner === "player" ? 0.34 : 0.25 });
-    return radius;
-  }
-  function spawnCoinShower(x, y, count, targetX, targetY) {
-    const ql = getQLimits(), n = Math.min(Math.max(0, ql.maxCoins - coins.length), count);
-    for (let i = 0; i < n; i++) {
-      const ang = -Math.PI + Math.random() * TWO_PI, spd = 120 + Math.random() * 260;
-      coins.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 160, tx: targetX, ty: targetY, phase: "burst", age: 0, spin: Math.random() * 8, size: 20 + Math.random() * 11 });
-    }
-  }
-  function spawnBurstParticles(x, y, color, count) {
-    const ql = getQLimits(), n = Math.min(Math.max(0, ql.maxParticles - particles.length), count);
-    for (let i = 0; i < n; i++) {
-      const ang = Math.random() * TWO_PI, spd = 80 + Math.random() * 290;
-      particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 2.5 + Math.random() * 5, color, life: 0.4 + Math.random() * 0.45, maxLife: 0.85 });
-    }
-  }
-  function spawnConfetti(x, y, count) {
-    const ql = getQLimits(); if (ql.maxConfetti <= 0) return;
-    const colors = ["#fff08a", "#ff66cc", "#57f2ff", "#7dff9e", "#ffb84d", "#ffffff"];
-    const n = Math.min(ql.maxConfetti - confettiFX.length, count);
-    for (let i = 0; i < n; i++) {
-      const ang = Math.random() * TWO_PI, spd = 160 + Math.random() * 440;
-      confettiFX.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 160, rot: Math.random() * TWO_PI, vr: (Math.random() - 0.5) * 11, w: 7 + Math.random() * 7, h: 5 + Math.random() * 4, color: colors[i % colors.length], life: 1.0 });
-    }
-  }
-  function addFloatingText(x, y, text, color, size, life) {
-    const ql = getQLimits(); if (floatingTexts.length >= ql.maxTexts) floatingTexts.shift();
-    floatingTexts.push({ x, y, text, color: color || "#ffe47a", size: size || 24, age: 0, life: life || 1.0 });
-  }
-  function registerComboCatch() {
-    comboCount += 1; comboTimer = FH.COMBO_WINDOW_SEC;
-    FH.Storage.recordCombo(comboCount);
-    const trig = getModeObj().feverTrigger || 16;
-    if (feverTimer <= 0 && comboCount >= trig && comboCount % trig === 0) triggerFever();
-  }
-  function triggerFever() {
-    feverTimer = FH.FEVER_DURATION_SEC;
-    if (save.settings.quality !== "ultra") { screenFlashAlpha = 0.52; shakeMag = Math.max(shakeMag, 10); }
-    spawnConfetti(W / 2, H / 2 - 40, 72);
-    if (FH.Audio) FH.Audio.playFeverStart();
-    addFloatingText(W / 2, H / 2 - 70, "★ FEVER TIME 20秒!! ★", "#fff275", 46, 2.0);
-    spawnFormation(getCurrentStage(), false); spawnFormation(getCurrentStage(), true);
-  }
-  function awardMedals(pIdx, baseEqualAmount, fishId, rouletteMult, x, y, coinCount, isBigNonBoss, skipCombo) {
-    const mode = getModeObj();
-    const total = baseEqualAmount + (feverTimer > 0 ? Math.round(baseEqualAmount * (mode.feverBonus || 0.2)) : 0);
-    const ps = getPlayerState(pIdx), p = players[pIdx];
-    ps.medals += total;
-    if (!isOnline() || pIdx === mySeatIdx) FH.Storage.recordCatch(fishId, total, rouletteMult || 0);
-    if (!skipCombo) registerComboCatch();
-    addLaserCharge(pIdx, 3.2 + Math.sqrt(total) * 1.45 * (1 + Math.min(1.4, comboCount * 0.04)));
-    spawnCoinShower(x, y, coinCount, p.x, p.y);
-    if (isBigNonBoss) {
-      bigWinBadge = { text: p.label + " BIG WIN!", sub: "+" + total.toLocaleString(), color: p.color, timer: 0, dur: 1.55 };
-      if (save.settings.quality !== "ultra") shakeMag = Math.max(shakeMag, 6);
-      if (FH.Audio) FH.Audio.playBigWin();
-    } else if (FH.Audio) FH.Audio.playCoin(total >= 30, comboCount);
-    syncMedalHud();
-    return total;
-  }
-
-  function captureFish(fish, bet, owner, pIdx, fromChain, hitProb) {
-    const idx = fishes.indexOf(fish); if (idx === -1) return 0;
-    fishes.splice(idx, 1); fishById.delete(fish.id);
-    players.forEach((pl) => { if (pl.lockedFishId === fish.id) pl.lockedFishId = null; });
-    const spec = fish.spec;
-    if (owner !== "player") { spawnBurstParticles(fish.x, fish.y, "#9be2ff", 6); return 0; }
-    const p = players[pIdx];
-
-    if (spec.category === "boss") {
-      spawnBurstParticles(fish.x, fish.y, p.color, 30);
-      if (save.settings.quality !== "ultra") shockwaves.push({ x: fish.x, y: fish.y, r: 16, maxR: 310, life: 0, maxLife: 0.52, color: "rgba(255,228,110," });
-      if (hitProb !== undefined && shouldShowProbPopup(spec)) addFloatingText(fish.x, fish.y - 42, formatProb(hitProb) + " 撃破!!", p.color, 32, 1.3);
-
-      if (!isRouletteOn()) {
-        const res = FH.Roulette.rollInstant(spec);
-        const gained = awardMedals(pIdx, res.rewardMedals, spec.id, res.winnerSector.value, fish.x, fish.y, res.isTop2 ? 36 : 20, res.isTop2, false);
-        addFloatingText(fish.x, fish.y - 8, p.label + " +" + gained.toLocaleString() + (res.isTop2 ? " ★JP!" : ""), res.isTop2 ? "#fff475" : "#ffd866", res.isTop2 ? 42 : 34, 1.5);
-        if (isHost()) FH.Network.broadcast({ t: "catch", fishId: fish.id, specId: spec.id, pIdx, x: fish.x, y: fish.y, amount: gained, rlMult: res.winnerSector.value, coins: res.isTop2 ? 36 : 20, isBig: true, cb: comboCount, prob: hitProb });
-        if (FH.Audio) FH.Audio.playRouletteWin(res.isTop2);
-        return gained;
-      }
-      if (save.settings.quality !== "ultra") { screenFlashAlpha = 0.65; shakeMag = Math.max(shakeMag, 12); }
-      if (FH.Audio) FH.Audio.playHitstop();
-      players.forEach((pl) => { pl.pointerDown = false; pl.keyShoot = false; });
-      if (hitstopTimer <= 0 && !FH.Roulette.hasActiveOverlay()) hitstopTimer = 0.14;
-      pendingBossRoulettes.push({ spec, bet, x: fish.x, y: fish.y, playerIdx: pIdx, playerColor: p.color, playerLabel: p.label });
-      return spec.expectedMult;
-    }
-
-    if (spec.category === "special") {
-      const gained = awardMedals(pIdx, spec.multiplier, spec.id, 0, fish.x, fish.y, 12, false, false);
-      addFloatingText(fish.x, fish.y - 16, "+" + gained.toLocaleString(), p.color, 28);
-      let fxTag = "";
-      if (spec.id === "bomb_crab") {
-        fxTag = "bomb"; if (FH.Audio) FH.Audio.playBomb();
-        if (save.settings.quality !== "ultra") shakeMag = 14;
-        shockwaves.push({ x: fish.x, y: fish.y, r: 14, maxR: 320, life: 0, maxLife: 0.58, color: "rgba(255,140,65," });
-        spawnBurstParticles(fish.x, fish.y, "#ff7040", 36); addFloatingText(fish.x, fish.y - 48, "BOMB!!", "#ff9878", 34);
-        if (!fromChain) {
-          const targets = fishes.filter((f) => Math.hypot(f.x - fish.x, f.y - fish.y) <= 300).slice(0, 8);
-          let bQ = 0; targets.forEach((t) => { if (t.spec.category === "boss") { if (bQ < 1) { bQ++; captureFish(t, bet, "player", pIdx, true); } } else captureFish(t, bet, "player", pIdx, true); });
-          scatterNearbyFish(fish.x, fish.y, 440);
-        }
-      } else if (spec.id === "thunder_jelly") {
-        fxTag = "thunder"; if (FH.Audio) FH.Audio.playThunder();
-        if (save.settings.quality !== "ultra") shakeMag = 9;
-        spawnBurstParticles(fish.x, fish.y, "#7af6ff", 28); addFloatingText(fish.x, fish.y - 48, "THUNDER!", "#8cf7ff", 30);
-        if (!fromChain) {
-          const chain = fishes.filter((f) => f.spec.category !== "boss" && f.spec.category !== "special").sort((a, b) => Math.hypot(a.x - fish.x, a.y - fish.y) - Math.hypot(b.x - fish.x, b.y - fish.y)).slice(0, 6);
-          let px = fish.x, py = fish.y; chain.forEach((t) => { lightningArcs.push({ pts: makeLightningPts(px, py, t.x, t.y), life: 0, maxLife: 0.44 }); px = t.x; py = t.y; captureFish(t, bet, "player", pIdx, true); });
-        }
-      } else if (spec.id === "freeze_star") {
-        fxTag = "freeze"; if (FH.Audio) FH.Audio.playFreeze();
-        freezeTimer = 5.0; fishes.forEach((f) => { f.frozen = true; });
-        spawnBurstParticles(fish.x, fish.y, "#b8f6ff", 30); addFloatingText(fish.x, fish.y - 48, "FREEZE 5s!", "#b8f9ff", 32);
-      } else if (spec.id === "blackhole_jelly") {
-        fxTag = "blackhole"; if (FH.Audio) FH.Audio.playBlackhole();
-        if (save.settings.quality !== "ultra") shakeMag = 10;
-        addFloatingText(fish.x, fish.y - 52, "BLACK HOLE!", "#d69bff", 32);
-        if (!fromChain) blackholes.push({ x: fish.x, y: fish.y, r: 280, age: 0, dur: 0.62, bet, playerIdx: pIdx });
-      } else if (spec.id === "fever_fish") {
-        fxTag = "fever"; triggerFever();
-      } else if (spec.id === "laser_fish") {
-        fxTag = "laser_fish";
-        const boost = 300 + Math.floor(Math.random() * 8) * 100;
-        getPlayerState(pIdx).laserCharge = Math.min(FH.LASER_MAX_CHARGE, getPlayerState(pIdx).laserCharge + boost);
-        if (!isOnline()) FH.Storage.markDirty();
-        if (FH.Audio) FH.Audio.playLaserChargeUp();
-        spawnBurstParticles(fish.x, fish.y, "#ff7af5", 30); addFloatingText(fish.x, fish.y - 50, p.label + " LASER +" + boost + "%!", "#ff9ef5", 32, 1.45);
-        syncHudLight();
-      }
-      if (isHost()) FH.Network.broadcast({ t: "catch", fishId: fish.id, specId: spec.id, pIdx, x: fish.x, y: fish.y, amount: gained, coins: 12, isBig: true, fx: fxTag, cb: comboCount, prob: hitProb });
-      return gained;
-    }
-
-    const isBig = spec.multiplier >= 20;
-    const cc = Math.min(18, 4 + Math.floor(spec.multiplier * 0.45));
-    const gained = awardMedals(pIdx, spec.multiplier, spec.id, 0, fish.x, fish.y, cc, isBig, false);
-    spawnBurstParticles(fish.x, fish.y, isBig ? "#ffe066" : p.color, isBig ? 20 : 8);
-    if (hitProb !== undefined && shouldShowProbPopup(spec)) addFloatingText(fish.x, fish.y - 28, formatProb(hitProb) + " GET!", getProbColor(hitProb), isBig ? 25 : 20, 1.05);
-    addFloatingText(fish.x, fish.y - 4, "+" + gained.toLocaleString(), isBig ? "#ffe675" : "#fff4c0", isBig ? 30 : 22);
-    if (isHost()) FH.Network.broadcast({ t: "catch", fishId: fish.id, specId: spec.id, pIdx, x: fish.x, y: fish.y, amount: gained, coins: cc, isBig, cb: comboCount, prob: hitProb });
-    return gained;
-  }
-
-  function makeLightningPts(x1, y1, x2, y2) {
-    const pts = [[x1, y1]];
-    for (let i = 1; i < 6; i++) { const t = i / 6; pts.push([x1 + (x2 - x1) * t + (Math.random() - 0.5) * 42, y1 + (y2 - y1) * t + (Math.random() - 0.5) * 42]); }
-    pts.push([x2, y2]); return pts;
-  }
-
-  function resolveNetImpact(ix, iy, bet, owner, pIdx, netKey, primaryFish) {
-    const netRadius = spawnNet(ix, iy, bet, owner, netKey);
-    if (isHost()) FH.Network.broadcast({ t: "net", x: ix, y: iy, b: bet, o: owner, p: pIdx, nk: netKey });
-    if (owner === "player" && FH.Audio) FH.Audio.playNetHit(bet);
-
-    const mode = getModeObj(), ql = getQLimits();
-    const candidates = fishes.filter((f) => f === primaryFish || Math.hypot(f.x - ix, f.y - iy) <= netRadius + f.spec.radius * 0.52);
-    const rank = { boss: 4, special: 3, medium: 2, small: 1 };
-    candidates.sort((a, b) => (rank[b.spec.category] || 0) - (rank[a.spec.category] || 0));
-
-    let popupsLeft = ql.maxProbPopupsPerNet;
-    const caughtList = [];
-    const hitCount = candidates.length;
-
-    for (let k = 0; k < candidates.length; k++) {
-      const f = candidates[k]; f.hitFlash = 0.16; f.hits++;
-      const prob = owner === "player" ? FH.calcCaptureProb(f.spec, bet, mode, hitCount) : Math.min(1, 0.55 / (f.spec.expectedMult * Math.max(1, hitCount * 0.5)));
-      const caught = Math.random() < prob;
-      if (owner === "player" && f.spec.category === "boss" && !caught && pIdx === mySeatIdx) {
-        if (f.hits === 3) { addFloatingText(f.x, f.y - f.spec.radius - 16, "チャンス！", "#ffd65c", 26, 0.9); if (FH.Audio) FH.Audio.playChancePing(false); }
-        else if (f.hits === 6 || (f.hits > 6 && f.hits % 4 === 0)) { addFloatingText(f.x, f.y - f.spec.radius - 18, "激アツ!!", "#ff5e78", 30, 1.0); if (FH.Audio) FH.Audio.playChancePing(true); }
-      }
-      if (caught) {
-        caughtList.push({ fish: f, prob, showProb: owner === "player" && popupsLeft > 0 && shouldShowProbPopup(f.spec) });
-        if (owner === "player" && shouldShowProbPopup(f.spec)) popupsLeft--;
-      } else if (owner === "player" && pIdx === mySeatIdx && popupsLeft > 0 && shouldShowProbPopup(f.spec)) {
-        popupsLeft--;
-        const jAng = (k / Math.max(1, hitCount)) * TWO_PI;
-        addFloatingText(f.x + (hitCount > 2 ? Math.cos(jAng) * 24 : 0), f.y - f.spec.radius * 0.45 + (hitCount > 2 ? Math.sin(jAng) * 14 : 0), formatProb(prob), getProbColor(prob), f.spec.category === "boss" ? 25 : 19, 0.78);
-      }
-    }
-    if (caughtList.length === 0) return;
-
-    if (caughtList.length === 1 || owner !== "player") {
-      caughtList.forEach((c) => captureFish(c.fish, bet, owner, pIdx, false, c.showProb ? c.prob : undefined));
-    } else {
-      let approxTotal = 0;
-      caughtList.forEach((c, idx) => {
-        if (c.fish.spec.category === "boss") captureFish(c.fish, bet, owner, pIdx, false, c.showProb ? c.prob : undefined);
-        else { approxTotal += c.fish.spec.multiplier; pendingBurstPops.push({ delay: idx * 0.055, fish: c.fish, bet, playerIdx: pIdx, prob: c.showProb ? c.prob : undefined }); }
-      });
-      if (caughtList.length >= 2 && approxTotal > 0) {
-        const feverB = feverTimer > 0 ? Math.round(approxTotal * (mode.feverBonus || 0.2)) : 0;
-        multiCatchBadge = { text: players[pIdx].label + " ×" + caughtList.length + " CATCH!", sub: "TOTAL +" + (approxTotal + feverB).toLocaleString(), color: players[pIdx].color, timer: 0, dur: 1.45 };
-        if (FH.Audio) FH.Audio.playMultiCatch(caughtList.length);
-      }
-    }
-  }
-
-  // =========================================================================
-  // 更新ループ（ゲスト補間 / ホスト＆ローカル権威）
-  // =========================================================================
-  function update(dt) {
-    worldTime += dt;
-    const quality = save.settings.quality, isUltra = quality === "ultra", ql = getQLimits(), mode = getModeObj();
-
-    if (!isUltra) {
-      for (let i = 0; i < bgFishList.length; i++) {
-        const bf = bgFishList[i]; bf.x += bf.vx * dt;
-        if (bf.vx > 0 && bf.x > W + 50) bf.x = -50;
-        if (bf.vx < 0 && bf.x < -50) bf.x = W + 50;
-      }
-    }
-    for (let i = 0; i < Math.min(ql.bubbles, ambientBubbles.length); i++) {
-      const b = ambientBubbles[i]; b.y -= b.vy * dt; b.wobble += dt * 1.4; b.x += Math.sin(b.wobble) * 12 * dt;
-      if (b.y < -20) { b.y = H + 20; b.x = Math.random() * W; }
-    }
-
-    players.forEach((p) => { p.recoil = Math.max(0, p.recoil - dt * 52); p.flash = Math.max(0, p.flash - dt * 10); });
-    cpuTurrets.forEach((t) => { t.recoil = Math.max(0, t.recoil - dt * 45); t.flash = Math.max(0, t.flash - dt * 9); });
-    shakeMag = Math.max(0, shakeMag - dt * 28);
-    screenFlashAlpha = Math.max(0, screenFlashAlpha - dt * 2.2);
-
-    for (let i = confettiFX.length - 1; i >= 0; i--) {
-      const c = confettiFX[i]; c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 450 * dt; c.vx *= 0.985;
-      c.rot += c.vr * dt; c.life -= dt * 0.65;
-      if (c.life <= 0) confettiFX.splice(i, 1);
-    }
-
-    if (FH.Roulette.hasActiveOverlay()) {
-      FH.Roulette.update(dt);
-      updateCoinsAndTexts(dt);
-      return;
-    }
-
-    // -----------------------------------------------------------------------
-    // ゲスト側：スナップショットを60FPSで滑らかに補間＋入力送信
-    // -----------------------------------------------------------------------
-    if (isGuest()) {
-      if (!started) return;
-      if (transitionTimer < FH.STAGE_TRANSITION_SEC) transitionTimer = Math.min(FH.STAGE_TRANSITION_SEC, transitionTimer + dt);
-      if (stageBanner) { stageBanner.timer += dt; if (stageBanner.timer >= stageBanner.dur) stageBanner = null; }
-      if (alertBanner) { alertBanner.timer += dt; if (alertBanner.timer >= alertBanner.dur) alertBanner = null; }
-      if (bigWinBadge) { bigWinBadge.timer += dt; if (bigWinBadge.timer >= bigWinBadge.dur) bigWinBadge = null; }
-      if (multiCatchBadge) { multiCatchBadge.timer += dt; if (multiCatchBadge.timer >= multiCatchBadge.dur) multiCatchBadge = null; }
-
-      const lerpK = Math.min(1, dt * 13);
-      for (let i = 0; i < fishes.length; i++) {
-        const f = fishes[i];
-        if (f.hitFlash > 0) f.hitFlash = Math.max(0, f.hitFlash - dt);
-        if (!f.frozen) {
-          f.x += f.vx * dt; f.y += f.vy * dt;
-          f.phase += dt * (f.spec.category === "small" ? 5.2 : 3.2);
-        }
-        if (f.netTx !== undefined) {
-          f.x += (f.netTx - f.x) * lerpK;
-          f.y += (f.netTy - f.y) * lerpK;
-        }
-      }
-      // 見た目弾移動
-      for (let i = bullets.length - 1; i >= 0; i--) {
-        const b = bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt;
-        if (b.x < 10) { b.x = 10; b.vx = Math.abs(b.vx); b.bounces++; } else if (b.x > W - 10) { b.x = W - 10; b.vx = -Math.abs(b.vx); b.bounces++; }
-        if (b.y < 10) { b.y = 10; b.vy = Math.abs(b.vy); b.bounces++; } else if (b.y > H - 10) { b.y = H - 10; b.vy = -Math.abs(b.vy); b.bounces++; }
-        if (b.bounces > 8) bullets.splice(i, 1);
-      }
-      for (let i = nets.length - 1; i >= 0; i--) {
-        nets[i].age += dt;
-        if (nets[i].age >= nets[i].life) nets.splice(i, 1);
-      }
-      for (let li = laserBeams.length - 1; li >= 0; li--) {
-        const lb = laserBeams[li];
-        if (lb.chargePhase) { lb.chargeAge += dt; if (lb.chargeAge >= lb.chargeDur) lb.chargePhase = false; continue; }
-        lb.age += dt;
-        const ownerP = players[lb.playerIdx];
-        if (lb.tierObj.sweepable && ownerP) {
-          lb.angle = ownerP.angle;
-          lb.segments = buildLaserSegments(lb.ox, lb.oy, lb.angle, lb.tierObj.bounces);
-        }
-        if (lb.age >= lb.duration) laserBeams.splice(li, 1);
-      }
-      for (let i = shockwaves.length - 1; i >= 0; i--) { const s = shockwaves[i]; s.life += dt; s.r = s.maxR * (s.life / s.maxLife); if (s.life >= s.maxLife) shockwaves.splice(i, 1); }
-      for (let i = lightningArcs.length - 1; i >= 0; i--) { lightningArcs[i].life += dt; if (lightningArcs[i].life >= lightningArcs[i].maxLife) lightningArcs.splice(i, 1); }
-
-      const me = players[mySeatIdx], mySave = getPlayerState(mySeatIdx);
-      aimSendAccum += dt;
-      if (aimSendAccum >= (FH.ONLINE_CONFIG.aimSendIntervalSec || 0.065)) {
-        aimSendAccum = 0;
-        FH.Network.sendToHost({ t: "aim", ang: me.angle, px: Math.round(me.pointerX), py: Math.round(me.pointerY) });
-      }
-      me.fireCooldown = Math.max(0, me.fireCooldown - dt);
-      const hasMyBeam = laserBeams.some((lb) => lb.playerIdx === mySeatIdx);
-      if (!pausedModal && !me.laserArmed && !hasMyBeam && (me.pointerDown || me.keyShoot || mySave.autoFire) && me.fireCooldown <= 0) {
-        firePlayerBullet(mySeatIdx);
-        me.fireCooldown = feverTimer > 0 ? 0.13 : 0.165;
-      }
-
-      updateCoinsAndTexts(dt);
-      if (worldTime - lastHudSync > 0.16) { lastHudSync = worldTime; syncHudLight(); }
-      return;
-    }
-
-    // -----------------------------------------------------------------------
-    // ホスト / ローカル 権威シミュレーション
-    // -----------------------------------------------------------------------
-    if (hitstopTimer > 0) {
-      hitstopTimer = Math.max(0, hitstopTimer - dt);
-      if (hitstopTimer === 0 && pendingBossRoulettes.length > 0) {
-        pendingBossRoulettes.splice(0).forEach((item) => FH.Roulette.enqueue(item.spec, item.bet, item.x, item.y, item.playerIdx, item.playerColor, item.playerLabel));
-      }
-      updateCoinsAndTexts(dt); return;
-    }
-    if (pendingBossRoulettes.length > 0) {
-      pendingBossRoulettes.splice(0).forEach((item) => FH.Roulette.enqueue(item.spec, item.bet, item.x, item.y, item.playerIdx, item.playerColor, item.playerLabel));
-      return;
-    }
-    if (!started) return;
-
-    for (let i = pendingBurstPops.length - 1; i >= 0; i--) {
-      const pb = pendingBurstPops[i]; pb.delay -= dt;
-      if (pb.delay <= 0) { pendingBurstPops.splice(i, 1); captureFish(pb.fish, pb.bet, "player", pb.playerIdx, true, pb.prob); }
-    }
-    if (comboTimer > 0) { comboTimer = Math.max(0, comboTimer - dt); if (comboTimer === 0) comboCount = 0; }
-    if (feverTimer > 0) feverTimer = Math.max(0, feverTimer - dt);
-    if (freezeTimer > 0) { freezeTimer = Math.max(0, freezeTimer - dt); if (freezeTimer === 0) fishes.forEach((f) => { f.frozen = false; }); }
-
-    stageElapsed += dt;
-    if (transitionTimer < FH.STAGE_TRANSITION_SEC) transitionTimer = Math.min(FH.STAGE_TRANSITION_SEC, transitionTimer + dt);
-    const nextIdx = (stageIndex + 1) % FH.STAGES.length;
-    if (!isUltra && stageElapsed >= FH.STAGE_DURATION_SEC - 4 && preloadedNextIdx !== nextIdx) { preloadedNextIdx = nextIdx; FH.Renderer.getStageBg(FH.STAGES[nextIdx]); }
-    if (stageElapsed >= FH.STAGE_DURATION_SEC) pendingStageSwitch = true;
-    if (pendingStageSwitch && !FH.Roulette.isActive() && laserBeams.length === 0) triggerNextStage(false);
-
-    if (stageBanner) { stageBanner.timer += dt; if (stageBanner.timer >= stageBanner.dur) stageBanner = null; }
-    if (alertBanner) { alertBanner.timer += dt; if (alertBanner.timer >= alertBanner.dur) alertBanner = null; }
-    if (bigWinBadge) { bigWinBadge.timer += dt; if (bigWinBadge.timer >= bigWinBadge.dur) bigWinBadge = null; }
-    if (multiCatchBadge) { multiCatchBadge.timer += dt; if (multiCatchBadge.timer >= multiCatchBadge.dur) multiCatchBadge = null; }
-    for (let i = curtainBubbles.length - 1; i >= 0; i--) { curtainBubbles[i].y -= curtainBubbles[i].vy * dt; if (curtainBubbles[i].y < -60) curtainBubbles.splice(i, 1); }
-
-    const stage = getCurrentStage();
-    const phaseInfo = FH.getPhaseParams(stageElapsed, quality, mode);
-    const activeCount = fishes.filter((f) => !f.fleeing).length;
-    const bossCap = Math.max(1, FH.LIMITS.maxBossesOnScreen + (mode.bossCapBonus || 0));
-    const specialCap = Math.max(1, FH.LIMITS.maxSpecialsOnScreen + (mode.specialCapBonus || 0));
-    const targetCap = phaseInfo.targetFish + (feverTimer > 0 ? 12 : 0);
-
-    if (phaseInfo.phase.id === "transition" && !signatureBossSpawned && stageElapsed > 18) {
-      signatureBossSpawned = true;
-      const sigSpec = FH.FISH_MAP[stage.signatureBoss];
-      if (sigSpec && countByCategory("boss") < bossCap) spawnOneFish(sigSpec, true);
-    }
-
-    spawnTimer -= dt;
-    if (spawnTimer <= 0 && activeCount < targetCap) {
-      const baseInterval = isUltra ? 1.25 : quality === "light" ? 0.95 : 0.72;
-      spawnTimer = Math.max(0.14, baseInterval * phaseInfo.spawnIntervalScale * (feverTimer > 0 ? 0.58 : 1.0));
-      if (Math.random() < (feverTimer > 0 ? 0.76 : phaseInfo.formationChance) && activeCount < targetCap - 3) {
-        spawnFormation(stage, phaseInfo.phase.id === "rush" || feverTimer > 0 || mode.id === "dopamine");
-      } else {
-        let cat = pickCategory(phaseInfo.ratios);
-        if (cat === "boss" && countByCategory("boss") >= bossCap) cat = "medium";
-        if (cat === "special" && countByCategory("special") >= specialCap) cat = "small";
-        spawnOneFish(pickWeightedSpec(cat, stage), cat === "boss");
-      }
-    }
-
-    for (let i = blackholes.length - 1; i >= 0; i--) {
-      const bh = blackholes[i]; bh.age += dt;
-      for (let j = 0; j < fishes.length; j++) {
-        const f = fishes[j]; if (f.spec.category === "boss") continue;
-        if (Math.hypot(bh.x - f.x, bh.y - f.y) < bh.r) { f.x += (bh.x - f.x) * Math.min(1, dt * 6.5); f.y += (bh.y - f.y) * Math.min(1, dt * 6.5); }
-      }
-      if (bh.age >= bh.dur) {
-        blackholes.splice(i, 1); if (!isUltra) shakeMag = 16;
-        shockwaves.push({ x: bh.x, y: bh.y, r: 16, maxR: 320, life: 0, maxLife: 0.55, color: "rgba(210,120,255," });
-        spawnBurstParticles(bh.x, bh.y, "#c985ff", 40);
-        const sucked = fishes.filter((f) => Math.hypot(f.x - bh.x, f.y - bh.y) <= 220).slice(0, 10);
-        let bQ = 0; sucked.forEach((t) => { if (t.spec.category === "boss") { if (bQ < 1) { bQ++; captureFish(t, bh.bet, "player", bh.playerIdx, true); } } else captureFish(t, bh.bet, "player", bh.playerIdx, true); });
-      }
-    }
-
-    for (let i = fishes.length - 1; i >= 0; i--) {
-      const f = fishes[i]; f.age += dt;
-      if (f.hitFlash > 0) f.hitFlash = Math.max(0, f.hitFlash - dt);
-      if (!f.frozen || f.fleeing) {
-        if (f.fleeBoostTimer > 0) f.fleeBoostTimer = Math.max(0, f.fleeBoostTimer - dt);
-        if (f.dashActive > 0) f.dashActive = Math.max(0, f.dashActive - dt);
-        else if (f.spec.dashy && !f.fleeing) { f.dashTimer -= dt; if (f.dashTimer <= 0) { f.dashActive = 0.9; f.dashTimer = 3.2 + Math.random() * 3.5; } }
-        const sm = f.fleeBoostTimer > 0 ? 1.9 : f.dashActive > 0 ? 1.8 : 1.0;
-        f.phase += dt * (f.spec.category === "small" ? 5.6 : 3.4) * (sm > 1 ? 1.35 : 1);
-        if (!f.fleeing) {
-          if (Math.hypot(f.tx - f.x, f.ty - f.y) < 85) {
-            if (f.roamTurnsLeft > 0) { f.roamTurnsLeft--; const nw = pickWaypoint(); f.tx = nw.x; f.ty = nw.y; }
-            else { const ex = pickExitPoint(f.x, f.y); f.tx = ex.x; f.ty = ex.y; f.fleeing = true; }
-          }
-          const dAng = Math.atan2(f.ty - f.y, f.tx - f.x), cAng = Math.atan2(f.vy, f.vx);
-          let diff = dAng - cAng;
-          while (diff > Math.PI) diff -= TWO_PI; while (diff < -Math.PI) diff += TWO_PI;
-          const nAng = cAng + Math.max(-f.turnRate * dt, Math.min(f.turnRate * dt, diff));
-          const spd = f.baseSpeed * sm;
-          f.vx = Math.cos(nAng) * spd; f.vy = Math.sin(nAng) * spd + Math.cos(f.age * f.swerveFreq) * f.swerveAmp * 0.45;
-        }
-        f.x += f.vx * dt; f.y += f.vy * dt;
-      }
-      const margin = f.spec.drawW + 210;
-      if (f.x < -margin || f.x > W + margin || f.y < -230 || f.y > H + 230) {
-        players.forEach((pl) => { if (pl.lockedFishId === f.id) pl.lockedFishId = null; });
-        fishById.delete(f.id);
-        fishes.splice(i, 1);
-      }
-    }
-
-    for (let li = laserBeams.length - 1; li >= 0; li--) {
-      const lb = laserBeams[li], ownerP = players[lb.playerIdx];
-      if (lb.chargePhase) {
-        lb.chargeAge += dt;
-        if (lb.chargeAge >= lb.chargeDur) { lb.chargePhase = false; if (!isUltra) { shakeMag = lb.tierObj.shake; screenFlashAlpha = 0.72; } }
-        continue;
-      }
-      lb.age += dt;
-      if (lb.tierObj.sweepable) {
-        const targetAng = clampAngleForSeat(Math.atan2(ownerP.pointerY - lb.oy, ownerP.pointerX - lb.ox), lb.isTop);
-        lb.angle += (targetAng - lb.angle) * Math.min(1, dt * (lb.tierObj.tier === 6 ? 7.5 : 3.2));
-        ownerP.angle = lb.angle;
-        lb.segments = buildLaserSegments(lb.ox, lb.oy, lb.angle, lb.tierObj.bounces);
-      }
-      if (lb.tierObj.lightning && !isUltra) {
-        lb.lightningTick -= dt;
-        if (lb.lightningTick <= 0 && fishes.length > 0) {
-          lb.lightningTick = lb.tierObj.tier === 6 ? 0.14 : 0.28;
-          const victim = fishes[Math.floor(Math.random() * fishes.length)];
-          lightningArcs.push({ pts: makeLightningPts(lb.ox, lb.oy, victim.x, victim.y), life: 0, maxLife: 0.22 });
-        }
-      }
-      const beamHitR = lb.tierObj.width * 0.56;
-      for (let i = fishes.length - 1; i >= 0; i--) {
-        const f = fishes[i];
-        let hit = false;
-        for (let s = 0; s < lb.segments.length; s++) {
-          const sg = lb.segments[s];
-          if (pointToSegmentDist(f.x, f.y, sg.x1, sg.y1, sg.x2, sg.y2) <= f.spec.radius + beamHitR) { hit = true; break; }
-        }
-        if (!hit) continue;
-        if (lb.hitCooldowns[f.id] === undefined) lb.hitCooldowns[f.id] = 0;
-        lb.hitCooldowns[f.id] -= dt;
-        let ticks = 0;
-        while (lb.hitCooldowns[f.id] <= 0 && ticks < 2) {
-          ticks++;
-          lb.hitCooldowns[f.id] += FH.LASER_HIT_INTERVAL;
-          f.hitFlash = 0.18;
-          const prob = FH.calcLaserHitProb(f.spec);
-          if (Math.random() < prob) { captureFish(f, getPlayerBet(lb.playerIdx), "player", lb.playerIdx, true, prob); break; }
-          else if (lb.playerIdx === mySeatIdx && shouldShowProbPopup(f.spec) && Math.random() < 0.35) {
-            addFloatingText(f.x + (Math.random() - 0.5) * 26, f.y - f.spec.radius * 0.4, formatProb(prob), getProbColor(prob), 17, 0.55);
-          }
-        }
-      }
-      if (lb.age >= lb.duration) { laserBeams.splice(li, 1); syncHud(); }
-    }
-
-    // 人間砲台更新
-    for (let i = 0; i < 4; i++) {
-      if (!isSeatActive(i)) continue;
-      if (isHost() && i > 0) continue; // オンラインのゲスト発射は受信トリガー
-      const p = players[i], ps = getPlayerState(i);
-      const hasBeam = laserBeams.some((lb) => lb.playerIdx === i);
-      if (p.keyLeft || p.keyRight) {
-        const dir = p.isTop ? -1 : 1;
-        p.angle = clampAngleForSeat(p.angle + ((p.keyRight ? 1 : 0) - (p.keyLeft ? 1 : 0)) * dir * 2.4 * dt, p.isTop);
-        p.pointerX = p.x + Math.cos(p.angle) * 420; p.pointerY = p.y + Math.sin(p.angle) * 420;
-      } else if (!hasBeam && p.lockOnMode && p.lockedFishId !== null) {
-        p.angle = getTargetAngleForPlayer(i);
-      }
-      p.fireCooldown = Math.max(0, p.fireCooldown - dt);
-      if (!pausedModal && !p.laserArmed && !hasBeam && (p.pointerDown || p.keyShoot || ps.autoFire) && p.fireCooldown <= 0) {
-        firePlayerBullet(i);
-        p.fireCooldown = feverTimer > 0 ? 0.13 : 0.165;
-      }
-    }
-
-    // CPU砲台（ローカル1P時 or 空きあり）
-    const activeHumans = isOnline() ? FH.Network.getConnectedCount() : getLocalPlayerCount();
-    const cpuCount = activeHumans === 1 ? save.settings.cpuCount : Math.min(4 - activeHumans, save.settings.cpuCount);
-    for (let i = 0; i < cpuCount; i++) {
-      const ct = cpuTurrets[i]; if (!ct) continue;
-      ct.fireTimer -= dt;
-      if (ct.fireTimer <= 0 && fishes.length > 0 && bullets.filter((b) => b.owner === "cpu").length < ql.maxBulletsCpu) {
-        ct.fireTimer = 0.95 + Math.random() * 0.9;
-        const target = fishes[Math.floor(Math.random() * fishes.length)];
-        const ang = Math.atan2(target.y - ct.y, target.x - ct.x);
-        ct.angle = ang; ct.recoil = 7; ct.flash = 0.8;
-        const bx = ct.x + Math.cos(ang) * 38, by = ct.y + Math.sin(ang) * 38, vx = Math.cos(ang) * 760, vy = Math.sin(ang) * 760;
-        bullets.push({ owner: "cpu", playerIdx: -1, color: "#8ec8e8", netKey: "netCyan", bet: 1, x: bx, y: by, vx, vy, bounces: 0, lockTargetId: null });
-        if (isHost()) FH.Network.broadcast({ t: "shot", o: "cpu", p: -1, x: bx, y: by, vx, vy, b: 1, c: "#8ec8e8", nk: "netCyan", lk: null });
-      }
-    }
-
-    for (let i = bullets.length - 1; i >= 0; i--) {
-      const b = bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt;
-      let bounced = false;
-      if (b.x < 10) { b.x = 10; b.vx = Math.abs(b.vx); bounced = true; } else if (b.x > W - 10) { b.x = W - 10; b.vx = -Math.abs(b.vx); bounced = true; }
-      if (b.y < 10) { b.y = 10; b.vy = Math.abs(b.vy); bounced = true; } else if (b.y > H - 10) { b.y = H - 10; b.vy = -Math.abs(b.vy); bounced = true; }
-      if (bounced) b.bounces++;
-      if (b.bounces > FH.LIMITS.maxBulletBounces) { bullets.splice(i, 1); continue; }
-
-      let hitFish = null;
-      const lockAlive = b.lockTargetId ? fishById.get(b.lockTargetId) : null;
-      if (b.lockTargetId && lockAlive) { if (Math.hypot(lockAlive.x - b.x, lockAlive.y - b.y) <= lockAlive.spec.radius + 11) hitFish = lockAlive; }
-      else { for (let j = fishes.length - 1; j >= 0; j--) { const f = fishes[j]; if (Math.hypot(f.x - b.x, f.y - b.y) <= f.spec.radius + 10) { hitFish = f; break; } } }
-      if (hitFish) { bullets.splice(i, 1); resolveNetImpact(b.x, b.y, b.bet, b.owner, b.playerIdx, b.netKey, hitFish); }
-    }
-
-    for (let i = nets.length - 1; i >= 0; i--) { nets[i].age += dt; if (nets[i].age >= nets[i].life) nets.splice(i, 1); }
-    for (let i = lightningArcs.length - 1; i >= 0; i--) { lightningArcs[i].life += dt; if (lightningArcs[i].life >= lightningArcs[i].maxLife) lightningArcs.splice(i, 1); }
-    for (let i = shockwaves.length - 1; i >= 0; i--) { const s = shockwaves[i]; s.life += dt; s.r = s.maxR * (s.life / s.maxLife); if (s.life >= s.maxLife) shockwaves.splice(i, 1); }
-
-    updateCoinsAndTexts(dt);
-
-    // ホスト12Hzスナップショット送信
-    if (isHost()) {
-      snapshotAccum += dt;
-      if (snapshotAccum >= (FH.ONLINE_CONFIG.snapshotIntervalSec || 0.085)) {
-        snapshotAccum = 0;
-        FH.Network.broadcast(buildSnapshotPayload());
-      }
-    }
-
-    if (worldTime - lastHudSync > 0.16) {
-      lastHudSync = worldTime;
-      syncHudLight();
-      FH.Storage.flush(false);
-    }
-  }
-
-  function updateCoinsAndTexts(dt) {
-    for (let i = coins.length - 1; i >= 0; i--) {
-      const c = coins[i]; c.age += dt; c.spin += dt * 16;
-      if (c.phase === "burst") { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 480 * dt; if (c.age >= 0.38) c.phase = "collect"; }
-      else { const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy); if (d < 34 || c.age > 1.8) { coins.splice(i, 1); continue; } c.x += (dx / d) * 1040 * dt; c.y += (dy / d) * 1040 * dt; }
-    }
-    for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; if (p.life <= 0) particles.splice(i, 1); }
-    for (let i = floatingTexts.length - 1; i >= 0; i--) { const t = floatingTexts[i]; t.age += dt; t.y -= 42 * dt; if (t.age >= t.life) floatingTexts.splice(i, 1); }
-  }
-
-  // =========================================================================
-  // 描画ループ
-  // =========================================================================
-  function render() {
-    const quality = save.settings.quality, isUltra = quality === "ultra";
-    ctx.save();
-    if (!isUltra && shakeMag > 0.2) ctx.translate((Math.random() - 0.5) * shakeMag, (Math.random() - 0.5) * shakeMag);
-
-    FH.Renderer.drawStageBackground(ctx, W, H, getCurrentStage(), prevStage, transitionTimer / FH.STAGE_TRANSITION_SEC, worldTime, quality, bgFishList, ambientBubbles, feverTimer > 0);
-    if (freezeTimer > 0) { ctx.fillStyle = "rgba(120,232,255,0.13)"; ctx.fillRect(0, 0, W, H); }
-
-    blackholes.forEach((bh) => {
-      const p = bh.age / bh.dur;
-      ctx.save(); ctx.translate(bh.x, bh.y); ctx.rotate(worldTime * 8);
-      const rg = ctx.createRadialGradient(0, 0, 8, 0, 0, bh.r * (0.85 - p * 0.45));
-      rg.addColorStop(0, "rgba(5,0,18,0.95)"); rg.addColorStop(0.45, "rgba(155,60,255,0.45)"); rg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, bh.r, 0, TWO_PI); ctx.fill(); ctx.restore();
-    });
-
-    for (let i = 0; i < fishes.length; i++) FH.Renderer.drawFish(ctx, fishes[i], quality, worldTime);
-
-    const ownIdx = getOwnIdx(), showOwnPreview = started && (isOnline() || getLocalPlayerCount() === 1) && !FH.Roulette.hasActiveOverlay() && !pausedModal && save.settings.probDisplay !== "off";
-    if (showOwnPreview) {
-      const me = players[ownIdx];
-      let target = (me.lockOnMode && me.lockedFishId !== null) ? fishById.get(me.lockedFishId) : null;
-      if (!target && !me.laserArmed) {
-        let bestD = 9999; for (let i = 0; i < fishes.length; i++) { const f = fishes[i], d = Math.hypot(f.x - me.pointerX, f.y - me.pointerY); if (d <= f.spec.radius + 20 && d < bestD) { target = f; bestD = d; } }
-      }
-      if (target) {
-        const prob = FH.calcCaptureProb(target.spec, getPlayerBet(ownIdx), getModeObj(), 1);
-        if (me.lockOnMode && me.lockedFishId === target.id) {
-          ctx.save(); ctx.translate(target.x, target.y); ctx.rotate(worldTime * 2.2);
-          ctx.strokeStyle = me.color; ctx.lineWidth = 3.5; ctx.setLineDash([14, 9]);
-          ctx.beginPath(); ctx.arc(0, 0, target.spec.radius + 14, 0, TWO_PI); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-        }
-        const label = "単体確率 " + formatProb(prob);
-        ctx.save(); ctx.font = "900 17px sans-serif"; ctx.textAlign = "center";
-        const tw = ctx.measureText(label).width + 18, bx = target.x, by = target.y - target.spec.radius - 24;
-        ctx.fillStyle = "rgba(4,16,32,0.86)"; ctx.beginPath(); ctx.roundRect(bx - tw / 2, by - 14, tw, 28, 9); ctx.fill();
-        ctx.strokeStyle = getProbColor(prob); ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = getProbColor(prob); ctx.fillText(label, bx, by + 6); ctx.restore();
-      }
-    }
-
-    for (let i = 0; i < nets.length; i++) FH.Renderer.drawNet(ctx, nets[i]);
-    for (let i = 0; i < bullets.length; i++) FH.Renderer.drawBullet(ctx, bullets[i]);
-    for (let i = 0; i < laserBeams.length; i++) FH.Renderer.drawLaserBeam(ctx, laserBeams[i], worldTime, quality);
-
-    shockwaves.forEach((s) => { const a = 1 - s.life / s.maxLife; ctx.save(); ctx.strokeStyle = (s.color || "rgba(255,165,70,") + a.toFixed(3) + ")"; ctx.lineWidth = 10 * a + 2; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TWO_PI); ctx.stroke(); ctx.restore(); });
-    lightningArcs.forEach((arc) => { const a = 1 - arc.life / arc.maxLife; ctx.save(); ctx.strokeStyle = "rgba(130,248,255," + a.toFixed(3) + ")"; ctx.lineWidth = 6; if (!isUltra) { ctx.shadowColor = "#42e8ff"; ctx.shadowBlur = 12; } ctx.beginPath(); arc.pts.forEach((pt, idx) => { if (idx === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]); }); ctx.stroke(); ctx.restore(); });
-    for (let i = 0; i < particles.length; i++) { const p = particles[i]; ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TWO_PI); ctx.fill(); ctx.restore(); }
-    if (!isUltra) for (let i = 0; i < confettiFX.length; i++) { const c = confettiFX[i]; ctx.save(); ctx.globalAlpha = Math.max(0, c.life); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.color; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.restore(); }
-    for (let i = 0; i < coins.length; i++) FH.Renderer.drawCoin(ctx, coins[i]);
-    for (let i = 0; i < floatingTexts.length; i++) {
-      const t = floatingTexts[i]; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t.age / t.life); ctx.textAlign = "center";
-      ctx.font = "900 " + t.size + "px sans-serif";
-      if (!isUltra) { ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.strokeText(t.text, t.x, t.y); }
-      ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); ctx.restore();
-    }
-
-    const activeHumans = isOnline() ? FH.Network.getConnectedCount() : getLocalPlayerCount();
-    const cpuCount = activeHumans === 1 ? save.settings.cpuCount : Math.min(4 - activeHumans, save.settings.cpuCount);
-    if (!isOnline()) for (let i = 0; i < cpuCount; i++) if (cpuTurrets[i]) FH.Renderer.drawTurret(ctx, cpuTurrets[i], 1, false);
-    for (let i = 0; i < 4; i++) if (isSeatActive(i)) FH.Renderer.drawTurret(ctx, players[i], getPlayerBet(i), true);
-
-    if (!isUltra && curtainBubbles.length > 0) {
-      const bub = FH.Renderer.caches.bubble;
-      for (let i = 0; i < curtainBubbles.length; i++) { const cb = curtainBubbles[i]; ctx.save(); ctx.globalAlpha = cb.alpha; ctx.drawImage(bub, cb.x - cb.r, cb.y - cb.r, cb.r * 2, cb.r * 2); ctx.restore(); }
-    }
-    if (multiCatchBadge) {
-      const p = multiCatchBadge.timer / multiCatchBadge.dur, a = p > 0.78 ? (1 - p) / 0.22 : Math.min(1, p * 6);
-      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(W / 2, H * 0.34); ctx.textAlign = "center";
-      ctx.font = "900 38px sans-serif"; ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,0.85)"; ctx.strokeText(multiCatchBadge.text, 0, -14); ctx.fillStyle = multiCatchBadge.color || "#7ff5ff"; ctx.fillText(multiCatchBadge.text, 0, -14);
-      ctx.font = "900 54px sans-serif"; ctx.strokeText(multiCatchBadge.sub, 0, 42); ctx.fillStyle = "#fff176"; ctx.fillText(multiCatchBadge.sub, 0, 42); ctx.restore();
-    }
-    if (bigWinBadge) {
-      const p = bigWinBadge.timer / bigWinBadge.dur, a = p > 0.8 ? (1 - p) / 0.2 : Math.min(1, p * 5);
-      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(W / 2, H / 2 - 48); ctx.textAlign = "center";
-      ctx.font = "900 42px sans-serif"; ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,0.85)"; ctx.strokeText(bigWinBadge.text, 0, -12); ctx.fillStyle = bigWinBadge.color || "#ffe875"; ctx.fillText(bigWinBadge.text, 0, -12);
-      ctx.font = "900 52px sans-serif"; ctx.strokeText(bigWinBadge.sub, 0, 44); ctx.fillStyle = "#fff"; ctx.fillText(bigWinBadge.sub, 0, 44); ctx.restore();
-    }
-    if (stageBanner) {
-      const p = stageBanner.timer / stageBanner.dur, a = p < 0.15 ? p / 0.15 : p > 0.8 ? (1 - p) / 0.2 : 1;
-      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = "rgba(2,14,30,0.74)"; ctx.fillRect(0, H / 2 - 84, W, 168);
-      ctx.fillStyle = "rgba(110,232,255,0.72)"; ctx.fillRect(0, H / 2 - 84, W, 4); ctx.fillRect(0, H / 2 + 80, W, 4);
-      ctx.textAlign = "center"; ctx.font = "900 30px sans-serif"; ctx.fillStyle = "#7cf2ff"; ctx.fillText(stageBanner.title, W / 2, H / 2 - 22);
-      ctx.font = "900 58px sans-serif"; ctx.fillStyle = "#ffe680"; ctx.fillText(stageBanner.sub, W / 2, H / 2 + 42); ctx.restore();
-    }
-    if (alertBanner) {
-      const p = alertBanner.timer / alertBanner.dur, a = p < 0.15 ? p / 0.15 : p > 0.8 ? (1 - p) / 0.2 : 1;
-      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = "rgba(140,22,34,0.82)"; ctx.fillRect(W / 2 - 390, 126, 780, 56);
-      ctx.strokeStyle = "#ffd666"; ctx.lineWidth = 3; ctx.strokeRect(W / 2 - 390, 126, 780, 56);
-      ctx.textAlign = "center"; ctx.font = "900 28px sans-serif"; ctx.fillStyle = "#fff3c2"; ctx.fillText(alertBanner.text, W / 2, 164); ctx.restore();
-    }
-    if (!isUltra && screenFlashAlpha > 0.01) { ctx.fillStyle = "rgba(255,255,235," + screenFlashAlpha.toFixed(3) + ")"; ctx.fillRect(0, 0, W, H); }
-    if (FH.Roulette.hasActiveOverlay()) FH.Roulette.render(ctx, W, H, quality);
-    ctx.restore();
-  }
-
-  function loop(nowMs) {
-    if (!lastFrameMs) lastFrameMs = nowMs;
-    const dt = Math.min(0.05, Math.max(0, (nowMs - lastFrameMs) / 1000));
-    lastFrameMs = nowMs;
-    update(dt); render();
-    global.requestAnimationFrame(loop);
-  }
-
-  // =========================================================================
-  // UI同期・設定・図鑑
-  // =========================================================================
-  function syncMedalHud() {
-    const own = getPlayerState(getOwnIdx());
-    el.medalValue.textContent = own.medals.toLocaleString();
-    el.refillBtn.classList.toggle("hidden", own.medals >= FH.REFILL_THRESHOLD);
-
-    if (isOnline()) {
-      let best = -1;
-      for (let i = 0; i < 4; i++) if (isSeatActive(i)) best = Math.max(best, onlinePlayersState[i].medals);
-      el.onlineMemberStrip.innerHTML = "";
-      for (let i = 0; i < 4; i++) {
-        if (!isSeatActive(i)) continue;
-        const st = onlinePlayersState[i];
-        const pill = document.createElement("span");
-        pill.className = "on-mem-pill" + (i === mySeatIdx ? " self" : "");
-        pill.style.setProperty("--mc", FH.PLAYER_THEMES[i].color);
-        pill.textContent = (st.medals === best && best > 0 ? "👑" : "") + st.name + ":" + st.medals.toLocaleString();
-        el.onlineMemberStrip.appendChild(pill);
-      }
-      el.onlinePingChip.textContent = isHost() ? "HOST" : (FH.Network.pingMs ? FH.Network.pingMs + "ms" : "接続中");
-    } else if (getLocalPlayerCount() >= 2 && podRefs.length === getLocalPlayerCount()) {
-      let bestMed = -1;
-      for (let i = 0; i < podRefs.length; i++) bestMed = Math.max(bestMed, getPlayerState(i).medals);
-      for (let i = 0; i < podRefs.length; i++) {
-        const ps = getPlayerState(i), ref = podRefs[i];
-        ref.medal.textContent = ps.medals.toLocaleString();
-        ref.crown.classList.toggle("hidden", !(ps.medals === bestMed && bestMed > 0));
-        ref.refillBtn.classList.toggle("hidden", ps.medals >= FH.REFILL_THRESHOLD);
-      }
-    }
-  }
-
-  function syncHudLight() {
-    const stage = getCurrentStage(), mode = getModeObj();
-    const phase = FH.getPhaseParams(stageElapsed, save.settings.quality, mode).phase;
-    el.stageNameText.textContent = stage.name;
-    el.modePill.textContent = mode.shortLabel;
-    el.modePill.className = "mode-pill " + mode.cssClass;
-    el.phasePill.textContent = phase.label;
-    el.phasePill.className = "phase-pill " + phase.cssClass;
-    el.stageProgressBar.style.width = Math.min(100, (stageElapsed / FH.STAGE_DURATION_SEC) * 100).toFixed(1) + "%";
-
-    const ownIdx = getOwnIdx(), ch = Math.floor(getPlayerState(ownIdx).laserCharge || 0);
-    const tierObj = FH.getLaserTier(ch);
-    el.laserBarFill.style.width = Math.max(ch > 0 ? 4 : 0, ch < 100 ? ch : Math.min(100, (ch / FH.LASER_MAX_CHARGE) * 100)).toFixed(1) + "%";
-    el.laserPctText.textContent = ch.toLocaleString() + "%";
-    el.laserBtn.disabled = ch < FH.LASER_MIN_FIRE;
-    el.laserBtn.className = "laser-btn" + (tierObj ? " tier-" + tierObj.tier : "") + (players[ownIdx].laserArmed ? " armed" : "");
-    el.laserTierTag.textContent = tierObj ? tierObj.name : "チャージ中";
-    el.laserHintText.textContent = ch >= 100 ? FH.calcLaserDuration(getPlayerLaserSpend(ownIdx)).toFixed(1) + "s" : "100%で発射";
-    el.laserModeText.textContent = save.settings.laserMode === "single" ? "100%" : "全消費";
-    el.laserModeBtn.classList.toggle("mode-single", save.settings.laserMode === "single");
-    el.laserReadyChip.classList.toggle("hidden", !players.some((p, i) => isSeatActive(i) && p.laserArmed));
-
-    if (!isOnline() && getLocalPlayerCount() >= 2 && podRefs.length === getLocalPlayerCount()) {
-      for (let i = 0; i < podRefs.length; i++) {
-        const ps = getPlayerState(i), p = players[i], ref = podRefs[i];
-        const lch = Math.floor(ps.laserCharge || 0);
-        ref.betInfo.textContent = "B" + (FH.BET_STEPS[ps.betIndex] || 5);
-        ref.autoBtn.classList.toggle("active", !!ps.autoFire);
-        ref.laserBtn.textContent = "⚡" + (lch >= 1000 ? (lch / 1000).toFixed(1) + "k%" : lch + "%");
-        ref.laserBtn.classList.toggle("laser-ready", lch >= FH.LASER_MIN_FIRE);
-        ref.laserBtn.classList.toggle("laser-armed", p.laserArmed);
-      }
-    }
-
-    if (feverTimer > 0) { el.feverChip.classList.remove("hidden"); el.feverTimerText.textContent = feverTimer.toFixed(1) + "s"; } else el.feverChip.classList.add("hidden");
-    if (comboCount >= 2) { el.comboChip.classList.remove("hidden"); el.comboCountText.textContent = String(comboCount); } else el.comboChip.classList.add("hidden");
-    if (freezeTimer > 0) { el.freezeChip.classList.remove("hidden"); el.freezeTimerText.textContent = freezeTimer.toFixed(1) + "s"; } else el.freezeChip.classList.add("hidden");
-  }
-
-  function syncHud() {
-    syncMedalHud();
-    const ownIdx = getOwnIdx(), ownState = getPlayerState(ownIdx), bet = getPlayerBet(ownIdx);
-    el.betValue.textContent = bet;
-    el.netSizeText.textContent = "網" + FH.getNetRadius(bet);
-    el.autoFireBtn.classList.toggle("active", !!ownState.autoFire);
-    el.autoFireState.textContent = ownState.autoFire ? "ON" : "OFF";
-    el.lockOnBtn.classList.toggle("active-lock", players[ownIdx].lockOnMode);
-    el.lockOnState.textContent = players[ownIdx].lockOnMode ? "ON" : "OFF";
-    el.dexCount.textContent = FH.Storage.getDiscoveredCount() + "/" + FH.FISH_SPECS.length;
-    el.muteQuickBtnSolo.textContent = save.settings.muted ? "🔇 消音" : "🔊 音ON";
-    el.muteQuickBtn.textContent = save.settings.muted ? "🔇" : "🔊";
-    syncHudLight();
-  }
-
-  function syncSettingsUI() {
-    const pc = getLocalPlayerCount(), guest = isGuest(), online = isOnline();
-    el.titlePlayerGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", Number(b.dataset.players) === pc));
-    el.playerCountGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", Number(b.dataset.players) === pc));
-    el.flipTopGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", (b.dataset.flip === "true") === !!save.settings.flipTopPlayers));
-    const rtpKey = guest ? guestRtpMode : save.settings.rtpMode;
-    const rlVal = guest ? guestRouletteEnabled : !!save.settings.rouletteEnabled;
-    el.rtpGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b.dataset.rtp === rtpKey));
-    el.rouletteGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", (b.dataset.roulette === "true") === rlVal));
-    el.qualityGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b.dataset.quality === save.settings.quality));
-    el.probGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b.dataset.prob === save.settings.probDisplay));
-    el.cpuGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", Number(b.dataset.cpu) === save.settings.cpuCount));
-    el.soundGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", (b.dataset.muted === "true") === save.settings.muted));
-
-    el.settingsOnlineSub.textContent = online ? ("オンライン接続中: 部屋 " + FH.Network.roomCode + (isHost() ? "（ホスト）" : "（ゲスト）")) : "現在はオフライン（ローカル）";
-    el.openOnlineBtn.textContent = online ? "退出してタイトルへ" : "オンライン部屋を開く";
-    el.guestRuleNotice.classList.toggle("hidden", !guest);
-    el.localPlayerCountRow.classList.toggle("disabled-row", online);
-    el.flipTopRow.classList.toggle("disabled-row", online);
-    el.rtpSettingRow.classList.toggle("disabled-row", guest);
-    el.rouletteSettingRow.classList.toggle("disabled-row", guest);
-    el.cpuSettingRow.classList.toggle("disabled-row", online);
-    el.nextStageRow.classList.toggle("disabled-row", guest);
-
-    el.statBestWin.textContent = save.bestSingleWin.toLocaleString();
-    el.statTotalCaught.textContent = save.totalCaught.toLocaleString();
-    el.statMaxCombo.textContent = String(save.maxCombo || 0);
-    el.statVisitedStages.textContent = save.visitedStages.length + " / " + FH.STAGES.length;
-    el.statDexProgress.textContent = FH.Storage.getDiscoveredCount() + " / " + FH.FISH_SPECS.length;
-    el.statLaserCharge.textContent = Math.floor(getPlayerState(getOwnIdx()).laserCharge || 0).toLocaleString() + "%";
-  }
-
-  function renderDex() {
-    el.dexSummaryText.textContent = "発見 " + FH.Storage.getDiscoveredCount() + " / " + FH.FISH_SPECS.length + " ・ 総捕獲 " + save.totalCaught.toLocaleString();
-    el.dexGrid.innerHTML = "";
-    FH.FISH_SPECS.filter((s) => activeDexCat === "all" || s.category === activeDexCat).forEach((spec) => {
-      const entry = save.dex[spec.id] || { discovered: false, caught: 0, bestRouletteMult: 0 };
-      const card = document.createElement("div");
-      card.className = "dex-card" + (spec.category === "boss" ? " boss-card" : spec.category === "special" ? " special-card" : "") + (entry.discovered ? "" : " undiscovered");
-      const thumbUrl = FH.Renderer.getThumbnailDataURL(spec.id);
-      const bestLine = spec.category === "boss" ? "最高ﾙｰﾚｯﾄ: <strong>" + (entry.bestRouletteMult ? "+" + entry.bestRouletteMult : "-") + "</strong><br/>" : "";
-      const nameTxt = entry.discovered ? spec.name : "？？？";
-      card.innerHTML = '<div class="dex-thumb-wrap"><img class="dex-thumb" src="' + thumbUrl + '" alt="' + nameTxt + '" /></div>' +
-        '<div class="dex-name-row"><span class="dex-name">' + nameTxt + '</span><span class="dex-mult">' + spec.multLabel + '</span></div>' +
-        '<div class="dex-meta">捕獲: <strong>' + entry.caught + '</strong> 回<br/>' + bestLine + '主な海域: ' + spec.favoredStages.join("・") + '</div>';
-      el.dexGrid.appendChild(card);
-    });
-  }
-
-  function changePlayerBet(pIdx, delta) {
-    const ps = getPlayerState(pIdx), next = Math.max(0, Math.min(FH.BET_STEPS.length - 1, ps.betIndex + delta));
-    if (next !== ps.betIndex) {
-      ps.betIndex = next;
-      if (isGuest() && pIdx === mySeatIdx) FH.Network.sendToHost({ t: "bet", betIndex: next });
-      else if (!isOnline()) { FH.Storage.markDirty(); FH.Storage.flush(true); }
-      syncHud();
-    }
-  }
-  function cyclePlayerBet(pIdx) { const ps = getPlayerState(pIdx); ps.betIndex = (ps.betIndex + 1) % FH.BET_STEPS.length; if (!isOnline()) FH.Storage.markDirty(); syncHud(); }
-  function grantRefillForPlayer(pIdx) {
-    if (isGuest() && pIdx === mySeatIdx) { FH.Network.sendToHost({ t: "refill" }); return; }
-    getPlayerState(pIdx).medals += FH.REFILL_AMOUNT;
-    if (!isOnline()) { FH.Storage.markDirty(); FH.Storage.flush(true); }
-    addFloatingText(players[pIdx].x, players[pIdx].y + (players[pIdx].isTop ? 90 : -90), players[pIdx].label + " +" + FH.REFILL_AMOUNT + " 補充!", "#7effbe", 26);
-    if (FH.Audio) FH.Audio.playCoin(true, 4);
-    syncHud();
-  }
-  function togglePlayerLaserArmed(pIdx) {
-    const ps = getPlayerState(pIdx), p = players[pIdx];
-    const hasBeam = laserBeams.some((lb) => lb.playerIdx === pIdx);
-    if (ps.laserCharge >= FH.LASER_MIN_FIRE && !FH.Roulette.hasActiveOverlay() && !hasBeam) { p.laserArmed = !p.laserArmed; syncHudLight(); }
-  }
-  function setLocalPlayerCount(pc) {
-    save.settings.playerCount = pc; if (pc >= 2) save.settings.cpuCount = 0;
-    activePointers.clear(); players.forEach((p) => { p.pointerDown = false; p.keyShoot = false; p.laserArmed = false; });
-    applySeatLayout(); FH.Storage.markDirty(); FH.Storage.flush(true); syncSettingsUI(); syncHud();
-  }
-  function toggleMute() {
-    save.settings.muted = !save.settings.muted; FH.Audio.setMuted(save.settings.muted);
-    FH.Storage.markDirty(); FH.Storage.flush(true); syncHud(); syncSettingsUI();
-  }
-
   function bindEvents() {
-    global.addEventListener("resize", resizeCanvas);
-
-    // タイトルタブ
-    el.titleModeTabs.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-playmode]"); if (!b) return;
-      switchTitleTab(b.dataset.playmode);
-    });
+    el.backToFishLink.addEventListener("click", () => persistSeatsToSave());
+    el.titleModeTabs.addEventListener("click", (e) => { const b = e.target.closest("button[data-playmode]"); if (b) switchTitleTab(b.dataset.playmode); });
     el.titlePlayerGroup.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-players]"); if (b) setLocalPlayerCount(Number(b.dataset.players));
+      const b = e.target.closest("button[data-players]"); if (!b) return;
+      save.settings.playerCount = Number(b.dataset.players); loadLocalSeatsFromSave(); GS.Storage.markDirty(); GS.Storage.flush(true); syncSettingsUI();
     });
-
-    // ニックネーム保存
-    el.onlineNickInput.addEventListener("input", () => {
-      save.settings.nickname = FH.Storage.sanitizeNickname(el.onlineNickInput.value);
-      FH.Storage.markDirty();
+    el.onlineBringGroup.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-bring]"); if (!b) return;
+      save.settings.onlineBringMedals = b.dataset.bring === "true"; GS.Storage.markDirty(); GS.Storage.flush(true); syncSettingsUI();
     });
-
-    // オンライン部屋作成・参加・コピー・開始・退出
-    el.hostCreateBtn.addEventListener("click", async () => {
-      FH.Audio.unlock(getCurrentStage().ambientType);
-      const nick = FH.Storage.sanitizeNickname(el.onlineNickInput.value) || "ホスト";
-      save.settings.nickname = nick; FH.Storage.markDirty(); FH.Storage.flush(true);
-      el.hostCreateBtn.disabled = true;
-      await FH.Network.hostRoom(nick);
-      el.hostCreateBtn.disabled = false;
-    });
-    el.joinRoomBtn.addEventListener("click", async () => {
-      FH.Audio.unlock(getCurrentStage().ambientType);
-      const nick = FH.Storage.sanitizeNickname(el.onlineNickInput.value) || "ゲスト";
-      save.settings.nickname = nick; FH.Storage.markDirty(); FH.Storage.flush(true);
-      el.joinRoomBtn.disabled = true;
-      await FH.Network.joinRoom(el.roomCodeInput.value, nick);
-      el.joinRoomBtn.disabled = false;
-    });
-    el.roomCodeInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") el.joinRoomBtn.click();
-    });
-    el.copyCodeBtn.addEventListener("click", () => copyText(FH.Network.roomCode, "部屋コード " + FH.Network.roomCode + " をコピー!"));
-    el.copyInviteBtn.addEventListener("click", () => copyText(FH.Network.getInviteUrl() || FH.Network.roomCode, "招待リンクをコピーしました!"));
-    el.onlineRoomChip.addEventListener("click", () => copyText(FH.Network.getInviteUrl() || FH.Network.roomCode, "招待リンクをコピーしました!"));
-    el.lobbyLeaveBtn.addEventListener("click", () => leaveOnlineAndResetToSolo("部屋から退出しました"));
-    el.onlineLeaveBtn.addEventListener("click", () => leaveOnlineAndResetToSolo("部屋から退出しました"));
-    el.openOnlineBtn.addEventListener("click", () => {
-      if (isOnline()) { leaveOnlineAndResetToSolo("部屋から退出しました"); }
-      else { el.settingsModal.classList.add("hidden"); pausedModal = false; el.titleOverlay.classList.remove("hidden"); switchTitleTab("online"); }
-    });
-    el.lobbyStartBtn.addEventListener("click", () => {
-      if (!isHost()) return;
-      FH.Audio.unlock(getCurrentStage().ambientType);
-      FH.Audio.setMuted(save.settings.muted);
-      el.titleOverlay.classList.add("hidden");
-      started = true; stageElapsed = 0; fishes = []; fishById.clear(); bullets = []; nets = []; laserBeams = [];
-      stageBanner = { title: "ONLINE START!", sub: getCurrentStage().name, timer: 0, dur: 1.9 };
-      if (FH.Audio) FH.Audio.playStageChange();
-      spawnOpeningRushBurst(getCurrentStage());
-      FH.Network.broadcast({ t: "start", stageIndex });
-      broadcastLobby();
-    });
+    el.onlineNickInput.addEventListener("input", () => { save.settings.nickname = GS.Storage.sanitizeNickname(el.onlineNickInput.value); GS.Storage.markDirty(); });
 
     el.startBtn.addEventListener("click", () => {
-      FH.Audio.unlock(getCurrentStage().ambientType);
-      FH.Audio.setMuted(save.settings.muted);
-      el.titleOverlay.classList.add("hidden");
-      started = true; stageElapsed = 0;
-      stageBanner = { title: getLocalPlayerCount() >= 2 ? getLocalPlayerCount() + "P PARTY START!" : "START!", sub: getCurrentStage().name, timer: 0, dur: 1.9 };
-      if (FH.Audio) FH.Audio.playStageChange();
-      spawnOpeningRushBurst(getCurrentStage());
-      syncHud();
+      GS.Audio.unlock(); GS.Audio.setMuted(save.settings.muted);
+      el.titleOverlay.classList.add("hidden"); started = true; loadLocalSeatsFromSave(); startNewRound(null);
+    });
+    el.hostCreateBtn.addEventListener("click", async () => {
+      GS.Audio.unlock(); const nick = GS.Storage.sanitizeNickname(el.onlineNickInput.value) || "ホスト";
+      save.settings.nickname = nick; GS.Storage.markDirty(); GS.Storage.flush(true);
+      el.hostCreateBtn.disabled = true; await GS.Network.hostRoom(nick); el.hostCreateBtn.disabled = false;
+    });
+    el.joinRoomBtn.addEventListener("click", async () => {
+      GS.Audio.unlock(); const nick = GS.Storage.sanitizeNickname(el.onlineNickInput.value) || "お客さん";
+      save.settings.nickname = nick; GS.Storage.markDirty(); GS.Storage.flush(true);
+      el.joinRoomBtn.disabled = true; await GS.Network.joinRoom(el.roomCodeInput.value, nick, save.medals[0], save.stamps[0]); el.joinRoomBtn.disabled = false;
+    });
+    el.roomCodeInput.addEventListener("keydown", (e) => { if (e.key === "Enter") el.joinRoomBtn.click(); });
+    el.copyCodeBtn.addEventListener("click", () => copyText(GS.Network.roomCode, "部屋コード " + GS.Network.roomCode + " をコピー!"));
+    el.copyInviteBtn.addEventListener("click", () => copyText(GS.Network.getInviteUrl() || GS.Network.roomCode, "招待URLをコピーしました!"));
+    el.onlineRoomChip.addEventListener("click", () => copyText(GS.Network.getInviteUrl() || GS.Network.roomCode, "招待URLをコピーしました!"));
+    el.lobbyLeaveBtn.addEventListener("click", () => leaveOnline("部屋から退出しました"));
+    el.onlineLeaveBtn.addEventListener("click", () => leaveOnline("部屋から退出しました"));
+    el.lobbyStartBtn.addEventListener("click", () => {
+      if (!isHost()) return; GS.Audio.unlock(); GS.Audio.setMuted(save.settings.muted);
+      el.titleOverlay.classList.add("hidden"); started = true; startNewRound(null);
     });
 
-    canvas.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); if (!started) return;
-      FH.Audio.unlock(getCurrentStage().ambientType);
-      if (FH.Roulette.hasActiveOverlay()) { FH.Roulette.trySkip(false); return; }
-      const pt = toLogicalCoords(e.clientX, e.clientY);
-      let pIdx = assignPointerToPlayer(pt.x, pt.y);
-      if (!isOnline() && !players[pIdx].laserArmed) {
-        const armed = players.slice(0, getLocalPlayerCount()).filter((pl) => pl.laserArmed);
-        if (armed.length === 1) pIdx = armed[0].idx;
-      }
-      const p = players[pIdx];
-      p.pointerX = pt.x; p.pointerY = pt.y;
-      p.angle = clampAngleForSeat(Math.atan2(pt.y - p.y, pt.x - p.x), p.isTop);
-      if (p.laserArmed) { fireLaserBeam(pIdx, pt.x, pt.y); return; }
-      if (p.lockOnMode) {
-        let best = null, bestD = 9999;
-        for (let i = 0; i < fishes.length; i++) { const f = fishes[i], d = Math.hypot(f.x - pt.x, f.y - pt.y); if (d <= f.spec.radius + 24 && d < bestD) { best = f; bestD = d; } }
-        if (best) { p.lockedFishId = best.id; addFloatingText(best.x, best.y - best.spec.radius - 10, "LOCK!", p.color, 20); }
-      }
-      activePointers.set(e.pointerId, pIdx);
-      p.pointerDown = true;
-      if (!laserBeams.some((lb) => lb.playerIdx === pIdx) && p.fireCooldown <= 0) { firePlayerBullet(pIdx); p.fireCooldown = feverTimer > 0 ? 0.13 : 0.165; }
+    wheelCanvas.addEventListener("pointermove", (e) => {
+      if (!GS.Wheel.freeChoiceEnabled) { GS.Wheel.hoveredPocket = -1; return; }
+      const rect = wheelCanvas.getBoundingClientRect();
+      GS.Wheel.hoveredPocket = GS.Wheel.getPocketAtCanvasPos(((e.clientX - rect.left) / Math.max(1, rect.width)) * GS.Wheel.SIZE, ((e.clientY - rect.top) / Math.max(1, rect.height)) * GS.Wheel.SIZE);
     });
-    canvas.addEventListener("pointermove", (e) => {
-      const pt = toLogicalCoords(e.clientX, e.clientY);
-      if (activePointers.has(e.pointerId)) {
-        const p = players[activePointers.get(e.pointerId)];
-        p.pointerX = pt.x; p.pointerY = pt.y;
-        p.angle = clampAngleForSeat(Math.atan2(pt.y - p.y, pt.x - p.x), p.isTop);
-      } else if (isOnline() || getLocalPlayerCount() === 1) {
-        const me = players[getOwnIdx()];
-        me.pointerX = pt.x; me.pointerY = pt.y;
-        me.angle = clampAngleForSeat(Math.atan2(pt.y - me.y, pt.x - me.x), me.isTop);
+    wheelCanvas.addEventListener("pointerdown", (e) => {
+      if (phase !== "FREE_CHOICE" || !GS.Wheel.freeChoiceEnabled) return;
+      const rect = wheelCanvas.getBoundingClientRect();
+      const pIdx = GS.Wheel.getPocketAtCanvasPos(((e.clientX - rect.left) / Math.max(1, rect.width)) * GS.Wheel.SIZE, ((e.clientY - rect.top) / Math.max(1, rect.height)) * GS.Wheel.SIZE);
+      if (pIdx >= 0 && !GS.Wheel.occupied[pIdx]) {
+        const content = GS.Wheel.getPocketContent(pIdx);
+        if (GS.NETA_MAP[content]) pickFreeChoiceNeta(getFocusSeatIdx(), content);
       }
     });
-    const rel = (e) => {
-      if (activePointers.has(e.pointerId)) {
-        const pIdx = activePointers.get(e.pointerId); activePointers.delete(e.pointerId);
-        let still = false; activePointers.forEach((v) => { if (v === pIdx) still = true; });
-        players[pIdx].pointerDown = still;
-      } else if (isOnline() || getLocalPlayerCount() === 1) players[getOwnIdx()].pointerDown = false;
+
+    el.plateCatTabs.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-cat]"); if (!b) return;
+      activeCat = b.dataset.cat;
+      el.plateCatTabs.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+      renderAllUI();
+    });
+    el.betMultGroup.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-mult]"); if (!b) return;
+      activeBetMult = Number(b.dataset.mult);
+      el.betMultGroup.querySelectorAll("button").forEach((x) => x.classList.toggle("selected", x === b));
+      renderAllUI();
+    });
+    el.cbClearBtn.addEventListener("click", () => { customDraft = []; renderAllUI(); });
+    el.cbAddPlateBtn.addEventListener("click", () => {
+      if (customDraft.length > 0 && customDraft.length !== 4) {
+        buyCustomPlateForSeat(getFocusSeatIdx(), customDraft, activeBetMult);
+        customDraft = []; renderAllUI();
+      }
+    });
+
+    el.autoOrderBtn.addEventListener("click", () => autoOrderForSeat(getFocusSeatIdx()));
+    el.clearOrderBtn.addEventListener("click", () => clearPlatesForSeat(getFocusSeatIdx()));
+    el.confirmOrderBtn.addEventListener("click", () => {
+      if (el.confirmOrderBtn.dataset.forceStart === "1" && isHost()) { delete el.confirmOrderBtn.dataset.forceStart; beginBallDraw(1); }
+      else confirmOrderForSeat(getFocusSeatIdx());
+    });
+
+    el.fcAutoPickBtn.addEventListener("click", () => pickBestFreeChoiceForSeat(getFocusSeatIdx()));
+    el.spBetNoneBtn.addEventListener("click", () => setSpBetForSeat(getFocusSeatIdx(), "none"));
+    el.spBetPuddingBtn.addEventListener("click", () => setSpBetForSeat(getFocusSeatIdx(), "pudding"));
+    el.spBetJpBtn.addEventListener("click", () => setSpBetForSeat(getFocusSeatIdx(), "jp"));
+    el.launchExBallBtn.addEventListener("click", () => launchExBall());
+    el.nextRoundBtn.addEventListener("click", () => { if (!isGuest()) startNewRound(null); });
+
+    el.fishToolSingleBtn.addEventListener("click", () => { fishingTool = "single"; syncFishingHud(); });
+    el.fishToolNetBtn.addEventListener("click", () => { fishingTool = "net"; syncFishingHud(); });
+    fishCanvas.addEventListener("pointerdown", (e) => { e.preventDefault(); handleFishingTap(e.clientX, e.clientY); });
+
+    const doRefill = () => {
+      const idx = getFocusSeatIdx();
+      if (isGuest()) { GS.Network.sendToHost({ t: "refill" }); return; }
+      seats[idx].medals += GS.REFILL_AMOUNT; persistSeatsToSave();
+      if (isHost()) broadcastSeatsState();
+      if (GS.Audio) GS.Audio.playCoinCascade(30);
+      showToast("+" + GS.REFILL_AMOUNT + "枚 補充しました！"); renderAllUI();
     };
-    canvas.addEventListener("pointerup", rel); canvas.addEventListener("pointercancel", rel);
+    el.refillBtn.addEventListener("click", doRefill);
+    el.refillInSettingsBtn.addEventListener("click", doRefill);
 
-    el.betMinusBtn.addEventListener("click", () => changePlayerBet(getOwnIdx(), -1));
-    el.betPlusBtn.addEventListener("click", () => changePlayerBet(getOwnIdx(), 1));
-    el.refillBtn.addEventListener("click", () => grantRefillForPlayer(getOwnIdx()));
-    el.refillInSettingsBtn.addEventListener("click", () => {
-      if (isOnline()) grantRefillForPlayer(getOwnIdx());
-      else for (let i = 0; i < getLocalPlayerCount(); i++) grantRefillForPlayer(i);
+    el.muteQuickBtn.addEventListener("click", () => {
+      save.settings.muted = !save.settings.muted; GS.Audio.setMuted(save.settings.muted);
+      GS.Storage.markDirty(); GS.Storage.flush(true); syncSettingsUI(); renderAllUI();
     });
-    el.muteQuickBtn.addEventListener("click", toggleMute);
-    el.muteQuickBtnSolo.addEventListener("click", toggleMute);
-    el.laserBtn.addEventListener("click", () => togglePlayerLaserArmed(getOwnIdx()));
-    el.laserModeBtn.addEventListener("click", () => { save.settings.laserMode = save.settings.laserMode === "all" ? "single" : "all"; FH.Storage.markDirty(); FH.Storage.flush(true); syncHudLight(); });
-    el.autoFireBtn.addEventListener("click", () => { const ps = getPlayerState(getOwnIdx()); ps.autoFire = !ps.autoFire; if (!isOnline()) FH.Storage.markDirty(); syncHud(); });
-    el.lockOnBtn.addEventListener("click", () => { const me = players[getOwnIdx()]; me.lockOnMode = !me.lockOnMode; if (!me.lockOnMode) me.lockedFishId = null; syncHud(); });
+    el.settingsBtn.addEventListener("click", () => { syncSettingsUI(); el.settingsModal.classList.remove("hidden"); });
+    el.closeSettingsBtn.addEventListener("click", () => el.settingsModal.classList.add("hidden"));
+    el.dexBtn.addEventListener("click", () => { renderDexModal(); el.dexModal.classList.remove("hidden"); });
+    el.closeDexBtn.addEventListener("click", () => el.dexModal.classList.add("hidden"));
+    el.helpBtn.addEventListener("click", () => el.helpModal.classList.remove("hidden"));
+    el.closeHelpBtn.addEventListener("click", () => el.helpModal.classList.add("hidden"));
 
-    el.settingsBtn.addEventListener("click", () => { pausedModal = true; syncSettingsUI(); el.settingsModal.classList.remove("hidden"); });
-    el.closeSettingsBtn.addEventListener("click", () => { pausedModal = false; el.settingsModal.classList.add("hidden"); });
-    el.encyclopediaBtn.addEventListener("click", () => { pausedModal = true; renderDex(); el.encyclopediaModal.classList.remove("hidden"); });
-    el.closeDexBtn.addEventListener("click", () => { pausedModal = false; el.encyclopediaModal.classList.add("hidden"); });
-
-    el.playerCountGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-players]"); if (b && !isOnline()) setLocalPlayerCount(Number(b.dataset.players)); });
-    el.flipTopGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-flip]"); if (!b || isOnline()) return; save.settings.flipTopPlayers = b.dataset.flip === "true"; rebuildPartyPods(); FH.Storage.markDirty(); FH.Storage.flush(true); syncSettingsUI(); syncHud(); });
-    el.rtpGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-rtp]"); if (!b || isGuest()) return; save.settings.rtpMode = b.dataset.rtp; FH.Storage.markDirty(); FH.Storage.flush(true); if (isHost()) broadcastLobby(); syncSettingsUI(); syncHudLight(); });
-    el.rouletteGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-roulette]"); if (!b || isGuest()) return; save.settings.rouletteEnabled = b.dataset.roulette === "true"; FH.Storage.markDirty(); FH.Storage.flush(true); if (isHost()) broadcastLobby(); syncSettingsUI(); });
-    el.qualityGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-quality]"); if (!b) return; save.settings.quality = b.dataset.quality; resizeCanvas(); FH.Storage.markDirty(); FH.Storage.flush(true); syncSettingsUI(); syncHudLight(); });
-    el.probGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-prob]"); if (!b) return; save.settings.probDisplay = b.dataset.prob; FH.Storage.markDirty(); FH.Storage.flush(true); syncSettingsUI(); });
-    el.cpuGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-cpu]"); if (!b || isOnline()) return; save.settings.cpuCount = Number(b.dataset.cpu); FH.Storage.markDirty(); FH.Storage.flush(true); syncSettingsUI(); });
-    el.soundGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-muted]"); if (!b) return; save.settings.muted = b.dataset.muted === "true"; FH.Audio.setMuted(save.settings.muted); FH.Storage.markDirty(); FH.Storage.flush(true); syncSettingsUI(); syncHud(); });
-    el.nextStageNowBtn.addEventListener("click", () => {
-      if (isGuest()) return;
-      el.settingsModal.classList.add("hidden"); pausedModal = false;
-      if (started && !FH.Roulette.isActive()) triggerNextStage(true); else if (started) pendingStageSwitch = true;
+    el.openOnlineBtn.addEventListener("click", () => {
+      if (isOnline()) leaveOnline("部屋から退出しました");
+      else { el.settingsModal.classList.add("hidden"); el.titleOverlay.classList.remove("hidden"); switchTitleTab("online"); }
     });
+    el.rtpGroup.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-rtp]"); if (!b || isGuest()) return;
+      save.settings.rtpMode = b.dataset.rtp; GS.Storage.markDirty(); GS.Storage.flush(true);
+      const anyBought = getActiveSeats().some((s) => s.plates.length > 0);
+      if (phase === "BET" && !anyBought) {
+        roundBoard = GS.generateRoundBoard(getModeObj());
+        roundMenu = GS.generateRoundMenu(roundBoard, getModeObj());
+        GS.Wheel.resetRound(roundBoard);
+        if (isHost()) GS.Network.broadcast({ t: "round_init", board: roundBoard, menu: roundMenu, jpPool: save.jpPool, seats: serializeSeatsForNet() });
+      } else showToast("変更した難易度は次のゲームから反映されます");
+      if (isHost()) broadcastLobby(); syncSettingsUI(); renderAllUI();
+    });
+    el.speedGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-speed]"); if (!b || isGuest()) return; save.settings.speed = b.dataset.speed; GS.Storage.markDirty(); GS.Storage.flush(true); if (isHost()) broadcastLobby(); syncSettingsUI(); });
+    el.skipGagGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-skip]"); if (!b) return; save.settings.skipGag = b.dataset.skip === "true"; GS.Storage.markDirty(); GS.Storage.flush(true); syncSettingsUI(); });
+    el.qualityGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-quality]"); if (!b) return; save.settings.quality = b.dataset.quality; GS.Storage.markDirty(); GS.Storage.flush(true); syncSettingsUI(); });
+    el.soundGroup.addEventListener("click", (e) => { const b = e.target.closest("button[data-muted]"); if (!b) return; save.settings.muted = b.dataset.muted === "true"; GS.Audio.setMuted(save.settings.muted); GS.Storage.markDirty(); GS.Storage.flush(true); syncSettingsUI(); renderAllUI(); });
 
-    el.resetSaveBtn.addEventListener("click", () => el.confirmResetModal.classList.remove("hidden"));
+    el.resetSushiBtn.addEventListener("click", () => el.confirmResetModal.classList.remove("hidden"));
     el.cancelResetBtn.addEventListener("click", () => el.confirmResetModal.classList.add("hidden"));
     el.confirmResetBtn.addEventListener("click", () => {
-      save = FH.Storage.reset(); FH.Audio.setMuted(save.settings.muted);
-      comboCount = 0; comboTimer = 0; feverTimer = 0; laserBeams = [];
-      players.forEach((p) => { p.laserArmed = false; });
-      if (!isOnline()) applySeatLayout();
-      resizeCanvas(); el.confirmResetModal.classList.add("hidden"); syncSettingsUI(); syncHud(); renderDex();
+      save = GS.Storage.resetSushiOnly(); loadLocalSeatsFromSave();
+      el.confirmResetModal.classList.add("hidden"); syncSettingsUI(); renderAllUI();
+      showToast("寿司データを初期化しました（共有メダルは保護）");
     });
 
-    el.dexTabs.addEventListener("click", (e) => {
-      const tab = e.target.closest("button[data-cat]"); if (!tab) return;
-      activeDexCat = tab.dataset.cat;
-      el.dexTabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === tab)); renderDex();
-    });
-
-    global.addEventListener("keydown", (e) => {
-      // テキスト入力中はゲームショートカットを無効化
-      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
-      const own = getOwnIdx(), localParty = !isOnline() && getLocalPlayerCount() >= 2;
-      if (e.code === "Space") {
-        e.preventDefault();
-        if (FH.Roulette.hasActiveOverlay()) { FH.Roulette.trySkip(false); return; }
-        players[own].keyShoot = true;
-      } else if (e.code === "KeyQ") changePlayerBet(own, -1);
-      else if (e.code === "KeyE") changePlayerBet(own, 1);
-      else if (e.code === "KeyZ") { if (getPlayerState(own).laserCharge >= FH.LASER_MIN_FIRE) fireLaserBeam(own, players[own].pointerX, players[own].pointerY); }
-      else if (!localParty) {
-        if (e.code === "ArrowLeft") changePlayerBet(own, -1);
-        else if (e.code === "ArrowRight") changePlayerBet(own, 1);
-        else if (e.code === "KeyL") { players[own].lockOnMode = !players[own].lockOnMode; if (!players[own].lockOnMode) players[own].lockedFishId = null; syncHud(); }
-      } else {
-        const pc = getLocalPlayerCount();
-        if (pc >= 2) {
-          if (e.code === "KeyA") players[1].keyLeft = true; else if (e.code === "KeyD") players[1].keyRight = true;
-          else if (e.code === "KeyW") players[1].keyShoot = true; else if (e.code === "KeyS" && !e.repeat) cyclePlayerBet(1);
-          else if (e.code === "KeyF" && !e.repeat && getPlayerState(1).laserCharge >= FH.LASER_MIN_FIRE) fireLaserBeam(1, players[1].pointerX, players[1].pointerY);
-        }
-        if (pc >= 3) {
-          if (e.code === "KeyJ") players[2].keyLeft = true; else if (e.code === "KeyL") players[2].keyRight = true;
-          else if (e.code === "KeyI") players[2].keyShoot = true; else if (e.code === "KeyK" && !e.repeat) cyclePlayerBet(2);
-          else if (e.code === "KeyH" && !e.repeat && getPlayerState(2).laserCharge >= FH.LASER_MIN_FIRE) fireLaserBeam(2, players[2].pointerX, players[2].pointerY);
-        }
-        if (pc >= 4) {
-          if (e.code === "ArrowLeft") players[3].keyLeft = true; else if (e.code === "ArrowRight") players[3].keyRight = true;
-          else if (e.code === "ArrowUp") players[3].keyShoot = true; else if (e.code === "ArrowDown" && !e.repeat) cyclePlayerBet(3);
-          else if (e.code === "Enter" && !e.repeat && getPlayerState(3).laserCharge >= FH.LASER_MIN_FIRE) fireLaserBeam(3, players[3].pointerX, players[3].pointerY);
-        }
+    global.addEventListener("focus", () => {
+      if (!isOnline() && GS.Storage.syncMedalsFromShared()) {
+        loadLocalSeatsFromSave(); el.titleMedalText.textContent = save.medals[0].toLocaleString(); renderAllUI();
       }
     });
-    global.addEventListener("keyup", (e) => {
-      const own = getOwnIdx();
-      if (e.code === "Space") players[own].keyShoot = false;
-      else if (e.code === "KeyA") players[1].keyLeft = false; else if (e.code === "KeyD") players[1].keyRight = false; else if (e.code === "KeyW") players[1].keyShoot = false;
-      else if (e.code === "KeyJ") players[2].keyLeft = false; else if (e.code === "KeyL") players[2].keyRight = false; else if (e.code === "KeyI") players[2].keyShoot = false;
-      else if (e.code === "ArrowLeft") players[3].keyLeft = false; else if (e.code === "ArrowRight") players[3].keyRight = false; else if (e.code === "ArrowUp") players[3].keyShoot = false;
-    });
-
-    global.addEventListener("beforeunload", () => { FH.Storage.flush(true); FH.Network.disconnect(true); });
+    global.addEventListener("beforeunload", () => { persistSeatsToSave(); GS.Network.disconnect(true); });
   }
 
-  function checkInviteUrlParam() {
+  function checkInviteUrl() {
     try {
-      const params = new URLSearchParams(global.location.search);
-      const room = params.get("room");
+      const room = new URLSearchParams(global.location.search).get("room");
       if (room) {
         const clean = room.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
         if (clean.length >= 3) {
-          el.roomCodeInput.value = clean;
-          switchTitleTab("online");
+          el.roomCodeInput.value = clean; switchTitleTab("online");
           setOnlineStatus("招待コード「" + clean + "」を入力済み！ニックネームを入れて「参加」を押してね", "ok");
         }
       }
@@ -2069,43 +1491,25 @@
   }
 
   function bootstrap() {
-    save = FH.Storage.load();
-    FH.Audio.setMuted(save.settings.muted);
+    save = GS.Storage.load();
+    GS.Audio.setMuted(save.settings.muted);
+    GS.SushiArt.preloadAll();
     el.onlineNickInput.value = save.settings.nickname || "";
-    resizeCanvas();
-    FH.Renderer.init();
-    if (save.settings.quality !== "ultra") FH.Renderer.getStageBg(FH.STAGES[0]);
-    initAmbientLists();
+
+    GS.Wheel.onBallSettled = handleBallSettled;
+    GS.Fishing.init({ onFinished: () => finishFishingPhase() });
+
     initNetworkCallbacks();
-    applySeatLayout();
+    loadLocalSeatsFromSave();
+    roundBoard = GS.generateRoundBoard(getModeObj());
+    roundMenu = GS.generateRoundMenu(roundBoard, getModeObj());
+    GS.Wheel.resetRound(roundBoard);
 
-    FH.Roulette.init({
-      onStart(payload) {
-        if (isHost()) FH.Network.broadcast({ t: "rl_start", payload });
-      },
-      onSkip() {
-        if (isHost()) FH.Network.broadcast({ t: "rl_skip" });
-      },
-      onReward(activeObj) {
-        if (isGuest()) return;
-        const pIdx = Number.isInteger(activeObj.playerIdx) ? activeObj.playerIdx : 0;
-        const gained = awardMedals(pIdx, activeObj.rewardMedals, activeObj.spec.id, activeObj.winnerSector.value, W / 2, H / 2, activeObj.isTop2 ? 48 : 26, false, false);
-        if (isHost()) FH.Network.broadcast({ t: "catch", fishId: 0, specId: activeObj.spec.id, pIdx, x: W / 2, y: H / 2, amount: gained, rlMult: activeObj.winnerSector.value, coins: activeObj.isTop2 ? 48 : 26, isBig: true, cb: comboCount });
-        if (save.settings.quality !== "ultra") shakeMag = activeObj.isTop2 ? 14 : 8;
-        if (activeObj.isTop2) spawnConfetti(W / 2, H / 2 - 20, 72);
-      },
-      onComplete() {
-        if (isHost()) FH.Network.broadcast({ t: "rl_end" });
-        syncHud();
-      }
-    });
+    el.titleMedalText.textContent = save.medals[0].toLocaleString();
+    el.titleJpText.textContent = save.jpPool.toLocaleString();
+    el.titleStampText.textContent = save.stamps[0] + "/10";
 
-    el.titleMedalText.textContent = save.partyPlayers[0].medals.toLocaleString();
-    el.titleDexText.textContent = FH.Storage.getDiscoveredCount() + " / " + FH.FISH_SPECS.length;
-    syncSettingsUI();
-    syncHud();
-    bindEvents();
-    checkInviteUrlParam();
+    syncSettingsUI(); renderAllUI(); bindEvents(); checkInviteUrl();
     global.requestAnimationFrame(loop);
   }
 
