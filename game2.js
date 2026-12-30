@@ -1,12 +1,10 @@
-/* ギョ〜転！ガッポリすし Web — 全36種・動的18ポケット・マルチセット判定・お好み盛・オンライン4人・メダル共有 */
+/* ギョ〜転！ガッポリすし Web v3 — 16ポケット連続ブロック・10皿重ねがけ・3/5/10BET・90%/20%フリーチョイス・漁廃止・オンライン4人 */
 (function (global) {
   "use strict";
   const GS = (global.GS = global.GS || {});
 
   const wheelCanvas = document.getElementById("wheelCanvas");
   const wheelCtx = wheelCanvas.getContext("2d");
-  const fishCanvas = document.getElementById("fishingCanvas");
-  const fishCtx = fishCanvas.getContext("2d");
 
   const el = {
     stageFrame: document.getElementById("stageFrame"),
@@ -15,11 +13,9 @@
     medalValue: document.getElementById("medalValue"),
     refillBtn: document.getElementById("refillBtn"),
     jpPoolValue: document.getElementById("jpPoolValue"),
-    stampDots: document.getElementById("stampDots"),
     stampCountText: document.getElementById("stampCountText"),
+    stampBarFill: document.getElementById("stampBarFill"),
     modePill: document.getElementById("modePill"),
-    boardPatternPill: document.getElementById("boardPatternPill"),
-    phasePill: document.getElementById("phasePill"),
     muteQuickBtn: document.getElementById("muteQuickBtn"),
     dexBtn: document.getElementById("dexBtn"),
     helpBtn: document.getElementById("helpBtn"),
@@ -39,7 +35,7 @@
     localSeatTabs: document.getElementById("localSeatTabs"),
     betPanel: document.getElementById("betPanel"),
     plateCatTabs: document.getElementById("plateCatTabs"),
-    betMultGroup: document.getElementById("betMultGroup"),
+    betSummaryTag: document.getElementById("betSummaryTag"),
     menuGrid: document.getElementById("menuGrid"),
     customBuilder: document.getElementById("customBuilder"),
     cbClearBtn: document.getElementById("cbClearBtn"),
@@ -48,12 +44,18 @@
     cbTypeLabel: document.getElementById("cbTypeLabel"),
     cbPayLabel: document.getElementById("cbPayLabel"),
     cbAddPlateBtn: document.getElementById("cbAddPlateBtn"),
+    betOrderStrip: document.getElementById("betOrderStrip"),
     autoOrderBtn: document.getElementById("autoOrderBtn"),
     clearOrderBtn: document.getElementById("clearOrderBtn"),
     confirmOrderBtn: document.getElementById("confirmOrderBtn"),
+    livePlatesPanel: document.getElementById("livePlatesPanel"),
+    livePhaseTitle: document.getElementById("livePhaseTitle"),
+    fcLiveBadge: document.getElementById("fcLiveBadge"),
+    livePlatesList: document.getElementById("livePlatesList"),
     freeChoicePanel: document.getElementById("freeChoicePanel"),
     fcSubText: document.getElementById("fcSubText"),
     fcNetaGrid: document.getElementById("fcNetaGrid"),
+    fcPlatesPreview: document.getElementById("fcPlatesPreview"),
     fcAutoPickBtn: document.getElementById("fcAutoPickBtn"),
     oyajiSpPanel: document.getElementById("oyajiSpPanel"),
     spPocketSummary: document.getElementById("spPocketSummary"),
@@ -67,18 +69,6 @@
     payoutTotalText: document.getElementById("payoutTotalText"),
     payoutDetails: document.getElementById("payoutDetails"),
     nextRoundBtn: document.getElementById("nextRoundBtn"),
-    myPlatesLabel: document.getElementById("myPlatesLabel"),
-    fcTicketBadge: document.getElementById("fcTicketBadge"),
-    myPlatesList: document.getElementById("myPlatesList"),
-    fishingOverlay: document.getElementById("fishingOverlay"),
-    fishingModeBadge: document.getElementById("fishingModeBadge"),
-    fishingReachTicker: document.getElementById("fishingReachTicker"),
-    fishingTimerText: document.getElementById("fishingTimerText"),
-    fishingMedalText: document.getElementById("fishingMedalText"),
-    fishingHaulText: document.getElementById("fishingHaulText"),
-    fishToolSingleBtn: document.getElementById("fishToolSingleBtn"),
-    fishToolNetBtn: document.getElementById("fishToolNetBtn"),
-    fishingLocalSeatBar: document.getElementById("fishingLocalSeatBar"),
     netToast: document.getElementById("netToast"),
     titleOverlay: document.getElementById("titleOverlay"),
     titleModeTabs: document.getElementById("titleModeTabs"),
@@ -138,7 +128,6 @@
   let bannerTimer = null;
   let gagTimer = null;
   let phaseTimer = null;
-  let fishSnapAccum = 0;
 
   let netMode = "local"; // "local" | "host" | "guest"
   let mySeatIdx = 0;
@@ -147,30 +136,34 @@
   let guestSpeedMode = "normal";
   let onlineBringMedals = true;
 
+  // "BET" | "BALL_1_3" | "FREE_CHOICE" | "BALL_4_5" | "OYAJI_SP_BET" | "OYAJI_SP_BALL" | "PAYOUT"
   let phase = "BET";
   let activeCat = "all";
-  let activeBetMult = 1;
-  let customDraft = []; // お好み盛で選択中のネタ配列（1〜5貫）
-  let fishingTool = "single";
-  let fishingLocalSeat = 0;
+  let customDraft = [];
 
-  // ラウンド状態（動的盤面＋マルチセットカウント）
-  let roundBoard = null; // { patternId, patternName, pockets, netaCounts, spCount }
+  let roundBoard = null;
   let roundMenu = [];
   let ballNumber = 0;
   let ballHistory = [];
-  let hitNetaCountsGlobal = {}; // { netaId: ボール命中回数 }
+  let hitNetaCountsGlobal = {};
   let spTriggered = false;
   let spBoard = null;
   let currentFcSeat = 0;
 
+  // 各席データ（platesは { sig, menuUid, type, title, netas, baseBet, basePayout, mult, stack(1..10), won }）
   function makeSeat(idx) {
     return {
       idx, active: idx === 0, name: GS.PLAYER_THEMES[idx].label,
       medals: GS.INITIAL_MEDALS, stamps: 0, stampProg: 0,
-      plates: [], hasFreeChoice: false, fcPickedNeta: null,
-      spBet: "none", ready: false,
-      fishEarned: 0, fishNetas: [], roundWinTotal: 0, roundLines: []
+      plates: [],
+      hasFreeChoice: false,
+      fcRolled: false,
+      fcPickedNeta: null,
+      spBet: "none",
+      ready: false,
+      roundWinTotal: 0,
+      roundBingoWin: 0,
+      roundLines: []
     };
   }
   const seats = [makeSeat(0), makeSeat(1), makeSeat(2), makeSeat(3)];
@@ -187,19 +180,19 @@
   function showToast(msg, ms) {
     el.netToast.textContent = msg; el.netToast.classList.remove("hidden");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.netToast.classList.add("hidden"), ms || 2800);
+    toastTimer = setTimeout(() => el.netToast.classList.add("hidden"), ms || 2600);
   }
   function showWheelBanner(title, sub, ms) {
     el.wheelBannerTitle.textContent = title; el.wheelBannerSub.textContent = sub || "";
     el.wheelBanner.classList.remove("hidden");
     if (bannerTimer) clearTimeout(bannerTimer);
-    if (ms !== 0) bannerTimer = setTimeout(() => el.wheelBanner.classList.add("hidden"), ms || 2200);
+    if (ms !== 0) bannerTimer = setTimeout(() => el.wheelBanner.classList.add("hidden"), ms || 2000);
   }
   function hideWheelBanner() { if (bannerTimer) clearTimeout(bannerTimer); el.wheelBanner.classList.add("hidden"); }
   function showOyajiGag(line, ms) {
     el.oyajiGagText.textContent = line; el.oyajiGagBox.classList.remove("hidden");
     if (gagTimer) clearTimeout(gagTimer);
-    gagTimer = setTimeout(() => el.oyajiGagBox.classList.add("hidden"), ms || 2600);
+    gagTimer = setTimeout(() => el.oyajiGagBox.classList.add("hidden"), ms || 2400);
   }
 
   function copyText(text, okMsg) {
@@ -245,16 +238,16 @@
     GS.Storage.markDirty(); GS.Storage.flush(true);
   }
 
-  // =========================================================================
-  // マルチセット（重複個数ベース）ヒット＆リーチ計算
-  // =========================================================================
+  function getSeatTotals(seat) {
+    let plates = 0, bet = 0;
+    seat.plates.forEach((p) => { plates += p.stack; bet += p.baseBet * p.stack; });
+    return { plates, bet };
+  }
+
+  // マルチセット（重複個数ベース）ヒット＆リーチ判定
   function getSeatEffectiveHitCounts(seat) {
     const counts = Object.assign({}, hitNetaCountsGlobal);
     if (seat.fcPickedNeta) counts[seat.fcPickedNeta] = (counts[seat.fcPickedNeta] || 0) + 1;
-    for (let i = 0; i < seat.fishNetas.length; i++) {
-      const id = seat.fishNetas[i];
-      counts[id] = (counts[id] || 0) + 1;
-    }
     return counts;
   }
 
@@ -274,14 +267,14 @@
     seat.plates.forEach((pl) => {
       if (pl.won) return;
       const missing = getMissingNetasForPlate(pl, hits);
-      if (missing.length === 1 || missing.length === 2) missing.forEach((m) => reach.add(m));
+      if (missing.length === 1) missing.forEach((m) => reach.add(m));
     });
     return Array.from(reach);
   }
 
   function getOpenPocketCountForNeta(netaId) {
     let c = 0;
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < GS.NUM_POCKETS; i++) {
       if (!GS.Wheel.occupied[i] && GS.Wheel.getPocketContent(i) === netaId) c++;
     }
     return c;
@@ -294,7 +287,7 @@
   }
 
   function addStampProgress(seat, betAmount) {
-    const unit = getModeObj().stampBetUnit || 25;
+    const unit = getModeObj().stampBetUnit || 15;
     seat.stampProg += betAmount;
     let gained = 0;
     while (seat.stampProg >= unit) {
@@ -305,13 +298,11 @@
   }
 
   // =========================================================================
-  // ラウンド進行（動的盤面生成 → BET → 1-3球 → FC → 4-5球 → おやじSP → 漁/大漁 → PAYOUT）
+  // ラウンド進行（BET → 1-3球 → フリーチョイス判定[舟90%/ゲタ20%] → 4-5球 → おやじSP → PAYOUT）
   // =========================================================================
   function startNewRound(remoteInit) {
     clearPhaseTimer(); hideWheelBanner();
     el.oyajiGagBox.classList.add("hidden");
-    el.fishingOverlay.classList.add("hidden");
-    GS.Fishing.stop();
 
     phase = "BET";
     ballNumber = 0;
@@ -328,15 +319,14 @@
       roundMenu = remoteInit.menu;
       save.jpPool = remoteInit.jpPool;
     } else {
-      roundBoard = GS.generateRoundBoard(mode);
+      roundBoard = GS.generateRoundBoard();
       roundMenu = GS.generateRoundMenu(roundBoard, mode);
     }
     GS.Wheel.resetRound(roundBoard);
 
     seats.forEach((s) => {
-      s.plates = []; s.hasFreeChoice = false; s.fcPickedNeta = null;
-      s.spBet = "none"; s.ready = false; s.fishEarned = 0; s.fishNetas = [];
-      s.roundWinTotal = 0; s.roundLines = [];
+      s.plates = []; s.hasFreeChoice = false; s.fcRolled = false; s.fcPickedNeta = null;
+      s.spBet = "none"; s.ready = false; s.roundWinTotal = 0; s.roundBingoWin = 0; s.roundLines = [];
     });
 
     if (isHost()) {
@@ -345,41 +335,40 @@
     renderAllUI();
   }
 
-  function _commitPlatePurchaseHost(seatIdx, typeId, title, netas, menuUid, mult) {
+  // 同じお皿は最大10皿まで重ねがけ (+1皿 / -1皿)
+  function _addStackHost(seatIdx, sig, typeId, title, netas, menuUid) {
     const seat = seats[seatIdx];
     if (!seat || !seat.active) return;
-    if (seat.plates.length >= GS.MAX_PLATES_PER_ROUND) {
-      if (seatIdx === getFocusSeatIdx()) showToast("1ラウンド最大" + GS.MAX_PLATES_PER_ROUND + "皿までだよ！");
-      return;
-    }
-    // 盤面バリデーション
     const req = GS.countArray(netas);
-    for (const k in req) {
-      if (req[k] > (roundBoard.netaCounts[k] || 0)) return;
-    }
-    const m = GS.BET_MULTS.includes(mult) ? mult : 1;
-    const baseBet = GS.PLATE_TYPES[typeId].baseBet;
-    const cost = baseBet * m;
-    if (seat.medals < cost) {
+    for (const k in req) if (req[k] > (roundBoard.netaCounts[k] || 0)) return;
+
+    const q = GS.calcPlateQuote(typeId, netas, roundBoard.netaCounts, getModeObj());
+    if (seat.medals < q.baseBet) {
       if (seatIdx === getFocusSeatIdx()) showToast("メダルが足りません！（不足時は+300補充）");
       return;
     }
 
-    seat.medals -= cost;
-    const mode = getModeObj();
-    const basePayout = GS.calcPlatePayout(typeId, netas, roundBoard.netaCounts, mode);
-    const fcBase = GS.PLATE_TYPES[typeId].fcChance * (mode.fcScale || 1.0);
-    if (!seat.hasFreeChoice && fcBase > 0 && Math.random() < Math.min(0.88, fcBase)) {
-      seat.hasFreeChoice = true;
-      if (seatIdx === getFocusSeatIdx()) showToast("🎫 フリーチョイス権 獲得！3球後に発動！", 2600);
+    const existing = seat.plates.find((p) => p.sig === sig);
+    if (existing) {
+      if (existing.stack >= GS.MAX_STACK_PER_DISH) {
+        if (seatIdx === getFocusSeatIdx()) showToast("同じお皿は最大" + GS.MAX_STACK_PER_DISH + "皿まで重ねがけできます！");
+        return;
+      }
+      seat.medals -= q.baseBet;
+      existing.stack++;
+    } else {
+      if (seat.plates.length >= GS.MAX_UNIQUE_DISHES) {
+        if (seatIdx === getFocusSeatIdx()) showToast("1ラウンド最大" + GS.MAX_UNIQUE_DISHES + "種類まで注文できます！");
+        return;
+      }
+      seat.medals -= q.baseBet;
+      seat.plates.push({
+        sig, menuUid: menuUid || null,
+        type: typeId, title, netas: netas.slice(),
+        baseBet: q.baseBet, basePayout: q.payout, mult: q.mult,
+        stack: 1, won: false
+      });
     }
-
-    seat.plates.push({
-      uid: (menuUid || "custom") + "_" + Date.now() + "_" + Math.floor(Math.random() * 999),
-      menuUid: menuUid || null,
-      type: typeId, title, netas: netas.slice(),
-      mult: m, cost, payout: basePayout * m, won: false, wonViaFishing: false
-    });
 
     if (GS.Audio) GS.Audio.playPlateBuy(typeId);
     persistSeatsToSave();
@@ -387,22 +376,43 @@
     renderAllUI();
   }
 
-  function buyPlateForSeat(seatIdx, dishUid, mult) {
+  function _subStackHost(seatIdx, sig) {
+    const seat = seats[seatIdx];
+    if (!seat || !seat.active) return;
+    const idx = seat.plates.findIndex((p) => p.sig === sig);
+    if (idx === -1) return;
+    const pl = seat.plates[idx];
+    seat.medals += pl.baseBet;
+    pl.stack--;
+    if (pl.stack <= 0) seat.plates.splice(idx, 1);
+    if (GS.Audio) GS.Audio.playClick();
+    persistSeatsToSave();
+    if (isHost()) broadcastSeatsState();
+    renderAllUI();
+  }
+
+  function addMenuDish(seatIdx, dishUid) {
     if (phase !== "BET") return;
     const dish = roundMenu.find((d) => d.uid === dishUid);
     if (!dish) return;
-    if (isGuest() && seatIdx === mySeatIdx) { GS.Network.sendToHost({ t: "buy", uid: dishUid, mult }); return; }
-    _commitPlatePurchaseHost(seatIdx, dish.type, dish.title, dish.netas, dish.uid, mult);
+    if (isGuest() && seatIdx === mySeatIdx) { GS.Network.sendToHost({ t: "buy", uid: dishUid }); return; }
+    _addStackHost(seatIdx, dish.sig, dish.type, dish.title, dish.netas, dish.uid);
   }
 
-  function buyCustomPlateForSeat(seatIdx, netas, mult) {
+  function subDishStack(seatIdx, sig) {
     if (phase !== "BET") return;
-    if (!Array.isArray(netas) || netas.length < 1 || netas.length > 5) return;
-    if (netas.length === 4) { showToast("4貫は注文できません（1〜2貫:丸皿 / 3貫:ゲタ / 5貫:舟盛）"); return; }
-    if (isGuest() && seatIdx === mySeatIdx) { GS.Network.sendToHost({ t: "buy_custom", netas: netas.slice(), mult }); return; }
+    if (isGuest() && seatIdx === mySeatIdx) { GS.Network.sendToHost({ t: "sub", sig }); return; }
+    _subStackHost(seatIdx, sig);
+  }
+
+  function addCustomDish(seatIdx, netas) {
+    if (phase !== "BET") return;
+    if (!Array.isArray(netas) || netas.length < 1 || netas.length > 5 || netas.length === 4) return;
+    if (isGuest() && seatIdx === mySeatIdx) { GS.Network.sendToHost({ t: "buy_custom", netas: netas.slice() }); return; }
     const typeId = GS.getDishTypeByLen(netas.length);
+    const sig = typeId + ":" + netas.slice().sort().join(",");
     const title = "お好み" + GS.PLATE_TYPES[typeId].name;
-    _commitPlatePurchaseHost(seatIdx, typeId, title, netas, null, mult);
+    _addStackHost(seatIdx, sig, typeId, title, netas, null);
   }
 
   function clearPlatesForSeat(seatIdx) {
@@ -410,8 +420,9 @@
     if (isGuest() && seatIdx === mySeatIdx) { GS.Network.sendToHost({ t: "clear_order" }); return; }
     const seat = seats[seatIdx];
     if (!seat || seat.plates.length === 0) return;
-    let refund = 0; seat.plates.forEach((pl) => { refund += pl.cost; });
-    seat.medals += refund; seat.plates = []; seat.hasFreeChoice = false; seat.ready = false;
+    const tot = getSeatTotals(seat);
+    seat.medals += tot.bet;
+    seat.plates = []; seat.ready = false;
     persistSeatsToSave();
     if (isHost()) broadcastSeatsState();
     renderAllUI();
@@ -423,7 +434,7 @@
     const pick = (type) => { const list = roundMenu.filter((d) => d.type === type); return list[Math.floor(Math.random() * list.length)]; };
     ["maru", "geta", "fune"].forEach((t) => {
       const d = pick(t);
-      if (d && seat.plates.length < GS.MAX_PLATES_PER_ROUND && seat.medals >= d.baseBet * activeBetMult) buyPlateForSeat(seatIdx, d.uid, activeBetMult);
+      if (d && seat.medals >= d.baseBet) addMenuDish(seatIdx, d.uid);
     });
   }
 
@@ -456,11 +467,17 @@
     if (num === 1) {
       const mode = getModeObj();
       getActiveSeats().forEach((s) => {
-        let totalBet = 0; s.plates.forEach((pl) => { totalBet += pl.cost; });
-        if (totalBet > 0) {
-          addStampProgress(s, totalBet);
-          save.jpPool = Math.min(GS.JP_MAX, Math.round(save.jpPool + totalBet * (mode.jpContrib || 0.018)));
+        const tot = getSeatTotals(s);
+        if (tot.bet > 0) {
+          addStampProgress(s, tot.bet);
+          save.jpPool = Math.min(GS.JP_MAX, Math.round(save.jpPool + tot.bet * (mode.jpContrib || 0.022)));
         }
+        // フリーチョイス抽選（舟盛注文→90%、ゲタ盛のみ→20%、丸皿のみ→0%：外れることもある！）
+        const hasFune = s.plates.some((p) => p.type === "fune");
+        const hasGeta = s.plates.some((p) => p.type === "geta");
+        const fcProb = hasFune ? mode.fcFune : (hasGeta ? mode.fcGeta : 0);
+        s.fcRolled = fcProb > 0;
+        s.hasFreeChoice = fcProb > 0 && Math.random() < fcProb;
       });
       persistSeatsToSave();
       if (isHost()) broadcastSeatsState();
@@ -489,24 +506,32 @@
 
     if (isSp) {
       spTriggered = true;
-      showWheelBanner("おやじスペシャル確定!!", "5球終了後に6球目EX抽選へ突入！", 2100);
+      showWheelBanner("おやじSP確定!!", "5球終了後に6球目EX抽選！", 2000);
     } else {
       hitNetaCountsGlobal[content] = (hitNetaCountsGlobal[content] || 0) + 1;
       GS.Storage.recordNetaHit(content);
-      evaluateAllPlates(false);
+      evaluateAllPlates();
     }
 
     if (isHost()) GS.Network.broadcast({ t: "ball_settle", pocketIdx, num, isGold: false, content, seats: serializeSeatsForNet() });
     updateWheelReachHighlights();
     renderAllUI();
 
-    const waitMs = getSpeedMode() === "fast" ? 580 : 1050;
+    const waitMs = getSpeedMode() === "fast" ? 540 : 980;
     phaseTimer = setTimeout(() => {
       if (num < 3) beginBallDraw(num + 1);
       else if (num === 3) {
         const holders = getActiveSeats().filter((s) => s.hasFreeChoice && !s.fcPickedNeta);
-        if (holders.length > 0) startFreeChoicePhase(holders);
-        else beginBallDraw(4);
+        if (holders.length > 0) {
+          startFreeChoicePhase(holders);
+        } else {
+          // ゲタ/舟盛を買っていたのにフリーチョイスが外れたことを分かりやすく表示
+          const focus = seats[getFocusSeatIdx()];
+          if (focus && focus.fcRolled && !focus.hasFreeChoice) {
+            showToast("フリーチョイス不発… 第4球へ！", 1800);
+          }
+          beginBallDraw(4);
+        }
       } else if (num < 5) beginBallDraw(num + 1);
       else {
         if (spTriggered) startOyajiSpBetPhase();
@@ -515,7 +540,7 @@
     }, waitMs);
   }
 
-  function evaluateAllPlates(viaFishing) {
+  function evaluateAllPlates() {
     let anyHit = false, anyReach = false, anyBigBingo = false, anyBingo = false;
     getActiveSeats().forEach((seat) => {
       const hits = getSeatEffectiveHitCounts(seat);
@@ -523,23 +548,30 @@
         if (pl.won) return;
         const missing = getMissingNetasForPlate(pl, hits);
         if (missing.length === 0) {
-          pl.won = true; pl.wonViaFishing = !!viaFishing;
-          seat.medals += pl.payout; seat.roundWinTotal += pl.payout;
-          seat.roundLines.push({ label: (viaFishing ? "🎣漁ビンゴ: " : "🍣ビンゴ: ") + pl.title + (pl.mult > 1 ? " ×" + pl.mult : ""), val: pl.payout });
-          save.stats.totalBingos++; GS.Storage.recordBestWin(pl.payout);
-          anyBingo = true; if (pl.payout >= 150) anyBigBingo = true;
-          if (viaFishing && seat.idx === getFocusSeatIdx()) showToast("🎉 漁ビンゴ達成!! " + pl.title + " +" + pl.payout.toLocaleString() + "枚!", 3200);
+          pl.won = true;
+          const totalPay = pl.basePayout * pl.stack;
+          seat.medals += totalPay;
+          seat.roundWinTotal += totalPay;
+          seat.roundBingoWin += totalPay;
+          seat.roundLines.push({ label: "🍣 " + pl.title + (pl.stack > 1 ? " ×" + pl.stack + "皿" : ""), val: totalPay });
+          save.stats.totalBingos++;
+          GS.Storage.recordBestWin(totalPay);
+          anyBingo = true; if (totalPay >= 100) anyBigBingo = true;
         } else if (missing.length === 1) anyReach = true;
         else if (missing.length < pl.netas.length) anyHit = true;
       });
     });
-    if (anyBingo) { if (GS.Audio) GS.Audio.playBingo(anyBigBingo); if (!viaFishing) showWheelBanner("ビンゴ達成!!", anyBigBingo ? "大当たりガッポリ!!" : "おめでとう!!", 1400); }
-    else if (anyReach || anyHit) { if (GS.Audio) GS.Audio.playHitMatch(anyReach); }
+    if (anyBingo) {
+      if (GS.Audio) GS.Audio.playBingo(anyBigBingo);
+      showWheelBanner("ビンゴ達成!!", anyBigBingo ? "ガッポリ大当たり!!" : "おめでとう!!", 1400);
+    } else if (anyReach || anyHit) {
+      if (GS.Audio) GS.Audio.playHitMatch(anyReach);
+    }
     persistSeatsToSave();
   }
 
   // =========================================================================
-  // 3球後：フリーチョイス（空きポケットがある盤面ネタなら重複追加もOK！）
+  // 3球後：フリーチョイス
   // =========================================================================
   function startFreeChoicePhase(holders) {
     phase = "FREE_CHOICE";
@@ -547,6 +579,7 @@
     if (!isOnline()) activeLocalSeat = currentFcSeat;
     GS.Wheel.freeChoiceEnabled = true;
     if (GS.Audio) GS.Audio.playFreeChoiceStart();
+    showWheelBanner("★ フリーチョイス発動!!", "好きなネタを1つ選ぼう！", 2000);
     if (isHost()) GS.Network.broadcast({ t: "fc_start", holders: holders.map((h) => h.idx) });
     renderAllUI();
   }
@@ -568,14 +601,14 @@
     const pIdx = GS.Wheel.pockets.findIndex((c, i) => c === netaId && !GS.Wheel.occupied[i]);
     if (pIdx >= 0) GS.Wheel.freeChoiceMarkers.push({ pocketIdx: pIdx, playerIdx: seatIdx });
     if (GS.Audio) GS.Audio.playFreeChoicePick();
-    evaluateAllPlates(false);
+    evaluateAllPlates();
     updateWheelReachHighlights();
     if (isHost()) broadcastSeatsState();
 
     const remaining = getActiveSeats().filter((s) => s.hasFreeChoice && !s.fcPickedNeta);
     if (remaining.length === 0) {
       GS.Wheel.freeChoiceEnabled = false; renderAllUI();
-      phaseTimer = setTimeout(() => beginBallDraw(4), 650);
+      phaseTimer = setTimeout(() => beginBallDraw(4), 600);
     } else {
       if (!isOnline()) { currentFcSeat = remaining[0].idx; activeLocalSeat = currentFcSeat; }
       renderAllUI();
@@ -593,9 +626,10 @@
         if (pl.won) return;
         const missing = getMissingNetasForPlate(pl, hits);
         if (!missing.includes(id)) return;
-        if (missing.length === 1) score += pl.payout * 12;
-        else if (missing.length === 2) score += pl.payout * 2.5;
-        else score += pl.payout * 0.4;
+        const val = pl.basePayout * pl.stack;
+        if (missing.length === 1) score += val * 14;
+        else if (missing.length === 2) score += val * 2.5;
+        else score += val * 0.4;
       });
       if (score > bestScore) { bestScore = score; bestNeta = id; }
     });
@@ -603,19 +637,18 @@
   }
 
   // =========================================================================
-  // おやじスペシャル（空き13ポケット抽選・スタンプ賭け・6球目EX）
+  // おやじスペシャル（空き11ポケット・JP1 / プリン3 / ボーナス2-4 / ギャグ残り・漁なし！）
   // =========================================================================
   function buildOyajiSpBoard() {
     const openIndices = [];
-    for (let i = 0; i < 18; i++) if (!GS.Wheel.occupied[i]) openIndices.push(i);
+    for (let i = 0; i < GS.NUM_POCKETS; i++) if (!GS.Wheel.occupied[i]) openIndices.push(i);
     const mode = getModeObj();
-    const tairyoN = mode.tairyoCount + (Math.random() < 0.25 ? 1 : 0);
-    const tokens = ["jp", "pudding", "pudding"];
-    for (let i = 0; i < tairyoN; i++) tokens.push("tairyo");
-    for (let i = 0; i < mode.ryoCount; i++) tokens.push("ryo");
+    const tokens = ["jp", "pudding", "pudding", "pudding"];
+    const bonusN = mode.bonusPocketCount || 2;
+    for (let i = 0; i < bonusN; i++) tokens.push("bonus");
     while (tokens.length < openIndices.length) tokens.push("gag");
     for (let i = tokens.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = tokens[i]; tokens[i] = tokens[j]; tokens[j] = t; }
-    const board = new Array(18).fill(null);
+    const board = new Array(GS.NUM_POCKETS).fill(null);
     openIndices.forEach((pIdx, k) => { board[pIdx] = tokens[k]; });
     return board;
   }
@@ -625,7 +658,7 @@
     spBoard = buildOyajiSpBoard(); GS.Wheel.setOyajiSpBoard(spBoard);
     seats.forEach((s) => { s.spBet = "none"; s.ready = false; });
     if (GS.Audio) GS.Audio.playOyajiSpIntro();
-    showWheelBanner("おやじスペシャル突入!!", "スタンプでプリン・JPに賭けられるぞ！", 2200);
+    showWheelBanner("🔥 おやじスペシャル!!", "スタンプでプリン・JPに賭けられるぞ！", 2200);
     if (isHost()) GS.Network.broadcast({ t: "sp_init", spBoard, jpPool: save.jpPool });
     renderAllUI();
   }
@@ -657,111 +690,61 @@
   }
 
   function resolveOyajiSpOutcome(spType) {
-    if (spType === "ryo" || spType === "tairyo") {
-      const isTairyo = spType === "tairyo";
-      if (isTairyo) save.stats.tairyoCount++; else save.stats.ryoCount++;
-      showWheelBanner(isTairyo ? "★ 大漁 突入!! ★" : "⚓ 漁 突入!!", "魚を獲ってメダル＆リーチネタを狙え！", 1700);
-      phaseTimer = setTimeout(() => startFishingPhase(isTairyo), 1600);
+    if (spType === "bonus") {
+      // スタンプ不要の嬉しい当たり枠：お小遣い＋今回ビンゴ配当があればさらに50%上乗せ！
+      const baseGift = GS.BONUS_REWARDS[Math.floor(Math.random() * GS.BONUS_REWARDS.length)];
+      getActiveSeats().forEach((s) => {
+        const extra = s.roundBingoWin > 0 ? Math.round(s.roundBingoWin * 0.5) : 0;
+        const totalGift = baseGift + extra;
+        s.medals += totalGift;
+        s.roundWinTotal += totalGift;
+        s.roundLines.push({ label: extra > 0 ? "💰 おやじボーナス(お小遣い+配当UP!)" : "💰 おやじボーナス!", val: totalGift });
+        GS.Storage.recordBestWin(totalGift);
+      });
+      save.stats.bonusWins = (save.stats.bonusWins || 0) + 1;
+      if (GS.Audio) GS.Audio.playOyajiBonus();
+      showWheelBanner("💰 おやじボーナス!! +" + baseGift + "枚〜", "おやじからの太っ腹サービス！", 2200);
+      persistSeatsToSave();
+      if (isHost()) GS.Network.broadcast({ t: "sp_outcome", spType, reward: baseGift, anyWon: true, seats: serializeSeatsForNet() });
+      phaseTimer = setTimeout(() => finishRoundToPayout(), 2200);
     } else if (spType === "pudding") {
       const reward = GS.PUDDING_REWARDS[Math.floor(Math.random() * GS.PUDDING_REWARDS.length)];
       let anyWon = false;
       getActiveSeats().forEach((s) => {
-        if (s.spBet === "pudding") { anyWon = true; s.medals += reward; s.roundWinTotal += reward; s.roundLines.push({ label: "🍮 プリン獲得!!", val: reward }); save.stats.puddingWins++; GS.Storage.recordBestWin(reward); }
+        if (s.spBet === "pudding") {
+          anyWon = true; s.medals += reward; s.roundWinTotal += reward;
+          s.roundLines.push({ label: "🍮 プリン獲得!!", val: reward });
+          save.stats.puddingWins++; GS.Storage.recordBestWin(reward);
+        }
       });
-      if (anyWon) { if (GS.Audio) GS.Audio.playPuddingWin(); showWheelBanner("🍮 プリン獲得!! +" + reward + "枚", "スタンプ5個がぷるんと大当たり！", 2500); }
-      else { if (GS.Audio) GS.Audio.playOyajiGag(); showWheelBanner("🍮 プリンポケット！", "賭けていなかったため獲得なし…（要スタンプ5）", 2300); }
+      if (anyWon) { if (GS.Audio) GS.Audio.playPuddingWin(); showWheelBanner("🍮 プリン獲得!! +" + reward + "枚", "スタンプ5個が大当たり！", 2400); }
+      else { if (GS.Audio) GS.Audio.playOyajiGag(); showWheelBanner("🍮 プリンポケット！", "賭けていなかったため獲得なし…", 2100); }
       persistSeatsToSave();
       if (isHost()) GS.Network.broadcast({ t: "sp_outcome", spType, reward, anyWon, seats: serializeSeatsForNet() });
-      phaseTimer = setTimeout(() => finishRoundToPayout(), 2400);
+      phaseTimer = setTimeout(() => finishRoundToPayout(), 2300);
     } else if (spType === "jp") {
       const jpAmount = save.jpPool; let anyWon = false;
       getActiveSeats().forEach((s) => {
-        if (s.spBet === "jp") { anyWon = true; s.medals += jpAmount; s.roundWinTotal += jpAmount; s.roundLines.push({ label: "👑 おやじJACKPOT!!", val: jpAmount }); save.stats.jpWins++; GS.Storage.recordBestWin(jpAmount); }
+        if (s.spBet === "jp") {
+          anyWon = true; s.medals += jpAmount; s.roundWinTotal += jpAmount;
+          s.roundLines.push({ label: "👑 おやじJACKPOT!!", val: jpAmount });
+          save.stats.jpWins++; GS.Storage.recordBestWin(jpAmount);
+        }
       });
-      if (anyWon) { save.jpPool = GS.JP_BASE; if (GS.Audio) GS.Audio.playJackpotFanfare(); showWheelBanner("👑 おやじJACKPOT!! +" + jpAmount.toLocaleString() + "枚!!", "ガッポリ大爆発!! おめでとう!!", 3400); }
-      else { if (GS.Audio) GS.Audio.playOyajiGag(); showWheelBanner("👑 おやじJPポケット！", "スタンプ10個賭けていれば " + jpAmount.toLocaleString() + "枚だった…！", 2600); }
+      if (anyWon) { save.jpPool = GS.JP_BASE; if (GS.Audio) GS.Audio.playJackpotFanfare(); showWheelBanner("👑 おやじJP!! +" + jpAmount.toLocaleString() + "枚!!", "ガッポリ大爆発!!", 3200); }
+      else { if (GS.Audio) GS.Audio.playOyajiGag(); showWheelBanner("👑 おやじJPポケット！", "スタンプ10個賭けていれば " + jpAmount.toLocaleString() + "枚…！", 2500); }
       persistSeatsToSave();
       if (isHost()) GS.Network.broadcast({ t: "sp_outcome", spType, reward: jpAmount, anyWon, jpPool: save.jpPool, seats: serializeSeatsForNet() });
-      phaseTimer = setTimeout(() => finishRoundToPayout(), anyWon ? 3200 : 2400);
+      phaseTimer = setTimeout(() => finishRoundToPayout(), anyWon ? 3000 : 2300);
     } else {
       const gag = GS.OYAJI_GAGS[Math.floor(Math.random() * GS.OYAJI_GAGS.length)];
       GS.Storage.recordGag(gag.id);
       if (GS.Audio) GS.Audio.playOyajiGag();
-      const dur = save.settings.skipGag ? 1100 : 2500;
+      const dur = save.settings.skipGag ? 1050 : 2300;
       showOyajiGag(gag.line, dur);
       if (isHost()) GS.Network.broadcast({ t: "sp_outcome", spType: "gag", gagId: gag.id, gagLine: gag.line });
       phaseTimer = setTimeout(() => finishRoundToPayout(), dur + 150);
     }
-  }
-
-  // =========================================================================
-  // 漁・大漁 海洋ミニゲームフェーズ
-  // =========================================================================
-  function startFishingPhase(isTairyo) {
-    phase = "FISHING"; hideWheelBanner();
-    const reachByPlayer = seats.map((s) => s.active ? getReachNetasForSeat(s) : []);
-    const roundNetas = Object.keys(roundBoard.netaCounts);
-    fishingLocalSeat = getFocusSeatIdx();
-    el.fishingOverlay.classList.remove("hidden");
-    el.fishingModeBadge.textContent = isTairyo ? "★ 大漁 タイム!! ★" : "⚓ 漁 タイム！";
-    el.fishingModeBadge.classList.toggle("tairyo", isTairyo);
-    rebuildFishingLocalSeatBar();
-    GS.Fishing.start(isTairyo, reachByPlayer, isGuest(), roundNetas);
-    if (isHost()) GS.Network.broadcast({ t: "fish_start", isTairyo, reachByPlayer, roundNetas });
-    syncFishingHud();
-  }
-
-  function rebuildFishingLocalSeatBar() {
-    el.fishingLocalSeatBar.innerHTML = "";
-    if (isOnline() || save.settings.playerCount <= 1) { el.fishingLocalSeatBar.classList.add("hidden"); return; }
-    el.fishingLocalSeatBar.classList.remove("hidden");
-    getActiveSeats().forEach((s) => {
-      const b = document.createElement("button"); b.type = "button";
-      b.className = "seat-tab" + (s.idx === fishingLocalSeat ? " active" : "");
-      b.style.setProperty("--sc", GS.PLAYER_THEMES[s.idx].color);
-      b.textContent = s.name + "(" + s.medals + ")";
-      b.addEventListener("click", () => { fishingLocalSeat = s.idx; rebuildFishingLocalSeatBar(); syncFishingHud(); });
-      el.fishingLocalSeatBar.appendChild(b);
-    });
-  }
-
-  function handleFishingTap(clientX, clientY) {
-    if (phase !== "FISHING" || !GS.Fishing.active) return;
-    const rect = fishCanvas.getBoundingClientRect();
-    const x = Math.max(0, Math.min(GS.Fishing.FW, ((clientX - rect.left) / Math.max(1, rect.width)) * GS.Fishing.FW));
-    const y = Math.max(0, Math.min(GS.Fishing.FH, ((clientY - rect.top) / Math.max(1, rect.height)) * GS.Fishing.FH));
-    const pIdx = isOnline() ? mySeatIdx : fishingLocalSeat;
-    if (isGuest()) { GS.Network.sendToHost({ t: "fish_act", mode: fishingTool, x: Math.round(x), y: Math.round(y) }); return; }
-    executeFishingActionHost(pIdx, fishingTool, x, y);
-  }
-
-  function executeFishingActionHost(pIdx, mode, x, y) {
-    const seat = seats[pIdx]; if (!seat || !seat.active) return;
-    const res = GS.Fishing.performAction(pIdx, mode, x, y, getModeObj(), seat.medals);
-    if (!res.ok) { if (res.reason === "nomedal" && pIdx === getFocusSeatIdx()) showToast("メダル不足！（1匹ずつ3枚 / 網20枚）"); return; }
-    seat.medals -= res.cost;
-    let earnedNow = 0;
-    res.hits.forEach((h) => {
-      earnedNow += h.val;
-      if (h.netaId) { seat.fishNetas.push(h.netaId); GS.Storage.recordNetaHit(h.netaId); }
-    });
-    if (earnedNow > 0) {
-      seat.medals += earnedNow; seat.fishEarned += earnedNow; seat.roundWinTotal += earnedNow;
-      evaluateAllPlates(true);
-      GS.Fishing.reachNetaByPlayer[pIdx] = getReachNetasForSeat(seat);
-    }
-    persistSeatsToSave();
-    if (isHost()) GS.Network.broadcast({ t: "fish_cast", p: pIdx, m: mode, x, y, r: res.radius, hits: res.hits, seats: serializeSeatsForNet() });
-    syncFishingHud();
-  }
-
-  function finishFishingPhase() {
-    el.fishingOverlay.classList.add("hidden");
-    getActiveSeats().forEach((s) => {
-      if (s.fishEarned > 0) s.roundLines.push({ label: (GS.Fishing.isTairyo ? "★大漁 漁獲ボーナス" : "⚓漁 漁獲ボーナス"), val: s.fishEarned });
-    });
-    if (isHost()) GS.Network.broadcast({ t: "fish_end", seats: serializeSeatsForNet() });
-    finishRoundToPayout();
   }
 
   function finishRoundToPayout() {
@@ -778,9 +761,8 @@
   function serializeSeatsForNet() {
     return seats.map((s) => ({
       active: s.active, name: s.name, medals: s.medals, stamps: s.stamps, stampProg: s.stampProg,
-      plates: s.plates, hasFreeChoice: s.hasFreeChoice, fcPickedNeta: s.fcPickedNeta,
-      spBet: s.spBet, ready: s.ready, fishEarned: s.fishEarned, fishNetas: s.fishNetas,
-      roundWinTotal: s.roundWinTotal, roundLines: s.roundLines
+      plates: s.plates, hasFreeChoice: s.hasFreeChoice, fcRolled: s.fcRolled, fcPickedNeta: s.fcPickedNeta,
+      spBet: s.spBet, ready: s.ready, roundWinTotal: s.roundWinTotal, roundBingoWin: s.roundBingoWin, roundLines: s.roundLines
     }));
   }
 
@@ -804,12 +786,11 @@
 
   function leaveOnline(toastMsg) {
     GS.Network.disconnect(true); netMode = "local"; mySeatIdx = 0; started = false;
-    clearPhaseTimer(); GS.Fishing.stop();
-    el.fishingOverlay.classList.add("hidden"); el.onlineStrip.classList.add("hidden");
+    clearPhaseTimer(); el.onlineStrip.classList.add("hidden");
     loadLocalSeatsFromSave(); renderOnlineLobby();
     el.titleOverlay.classList.remove("hidden"); el.settingsModal.classList.add("hidden");
     syncSettingsUI(); renderAllUI();
-    if (toastMsg) showToast(toastMsg, 3200);
+    if (toastMsg) showToast(toastMsg, 3000);
   }
 
   function initNetworkCallbacks() {
@@ -847,8 +828,9 @@
           });
           showToast(s.name + " が P" + (seatIdx + 1) + " でご来店!");
           broadcastLobby();
-        } else if (msg.t === "buy") buyPlateForSeat(seatIdx, msg.uid, msg.mult);
-        else if (msg.t === "buy_custom") buyCustomPlateForSeat(seatIdx, msg.netas, msg.mult);
+        } else if (msg.t === "buy") addMenuDish(seatIdx, msg.uid);
+        else if (msg.t === "sub") subDishStack(seatIdx, msg.sig);
+        else if (msg.t === "buy_custom") addCustomDish(seatIdx, msg.netas);
         else if (msg.t === "clear_order") clearPlatesForSeat(seatIdx);
         else if (msg.t === "ready") {
           s.ready = true; broadcastSeatsState(); renderAllUI();
@@ -858,8 +840,9 @@
         else if (msg.t === "sp_ready") {
           s.ready = true; broadcastSeatsState();
           if (phase === "OYAJI_SP_BET" && getActiveSeats().every((x) => x.ready)) launchExBall();
-        } else if (msg.t === "fish_act") executeFishingActionHost(seatIdx, msg.mode, msg.x, msg.y);
-        else if (msg.t === "refill") { if (s.medals < GS.REFILL_THRESHOLD) { s.medals += GS.REFILL_AMOUNT; broadcastSeatsState(); renderAllUI(); } }
+        } else if (msg.t === "refill") {
+          if (s.medals < GS.REFILL_THRESHOLD) { s.medals += GS.REFILL_AMOUNT; broadcastSeatsState(); renderAllUI(); }
+        }
       },
       guestMessage(msg) {
         if (!isGuest() && msg.t !== "welcome") return;
@@ -892,33 +875,27 @@
           } else {
             const isSp = msg.content === "oyaji_sp";
             ballHistory.push({ num: msg.num, content: isSp ? "おやじSP" : (GS.NETA_MAP[msg.content] ? GS.NETA_MAP[msg.content].short : "?"), isSp, isGold: false });
-            if (isSp) { spTriggered = true; showWheelBanner("おやじスペシャル確定!!", "5球終了後に6球目EX抽選！", 2000); }
+            if (isSp) { spTriggered = true; showWheelBanner("おやじSP確定!!", "5球後にEX抽選！", 2000); }
             else { hitNetaCountsGlobal[msg.content] = (hitNetaCountsGlobal[msg.content] || 0) + 1; GS.Storage.recordNetaHit(msg.content); }
             if (msg.seats) applySeatsFromNet(msg.seats);
           }
           renderAllUI();
         } else if (msg.t === "fc_start") {
           phase = "FREE_CHOICE"; GS.Wheel.freeChoiceEnabled = seats[mySeatIdx].hasFreeChoice && !seats[mySeatIdx].fcPickedNeta;
-          if (GS.Audio) GS.Audio.playFreeChoiceStart(); renderAllUI();
+          if (GS.Audio) GS.Audio.playFreeChoiceStart();
+          showWheelBanner("★ フリーチョイス発動!!", "好きなネタを選ぼう！", 2000); renderAllUI();
         } else if (msg.t === "sp_init") {
           phase = "OYAJI_SP_BET"; spBoard = msg.spBoard; save.jpPool = msg.jpPool || save.jpPool;
           GS.Wheel.setOyajiSpBoard(spBoard); if (GS.Audio) GS.Audio.playOyajiSpIntro();
-          showWheelBanner("おやじスペシャル突入!!", "スタンプでプリン・JPに賭けられるぞ！", 2200); renderAllUI();
+          showWheelBanner("🔥 おやじスペシャル!!", "スタンプ賭けを選んで発射！", 2200); renderAllUI();
         } else if (msg.t === "sp_outcome") {
           if (msg.seats) applySeatsFromNet(msg.seats); if (msg.jpPool) save.jpPool = msg.jpPool;
-          if (msg.spType === "gag") { GS.Storage.recordGag(msg.gagId); if (GS.Audio) GS.Audio.playOyajiGag(); showOyajiGag(msg.gagLine, save.settings.skipGag ? 1100 : 2500); }
+          if (msg.spType === "gag") { GS.Storage.recordGag(msg.gagId); if (GS.Audio) GS.Audio.playOyajiGag(); showOyajiGag(msg.gagLine, save.settings.skipGag ? 1050 : 2300); }
+          else if (msg.spType === "bonus") { if (GS.Audio) GS.Audio.playOyajiBonus(); showWheelBanner("💰 おやじボーナス!! +" + msg.reward + "枚〜", "", 2200); }
           else if (msg.spType === "pudding") { if (msg.anyWon) { if (GS.Audio) GS.Audio.playPuddingWin(); showWheelBanner("🍮 プリン獲得!! +" + msg.reward + "枚", "", 2400); } else showWheelBanner("🍮 プリンポケット！", "賭けていなかったため獲得なし…", 2000); }
-          else if (msg.spType === "jp") { if (msg.anyWon) { if (GS.Audio) GS.Audio.playJackpotFanfare(); showWheelBanner("👑 おやじJACKPOT!! +" + msg.reward.toLocaleString() + "枚!!", "", 3200); } else showWheelBanner("👑 おやじJPポケット！", "スタンプ10個賭けていれば…！", 2400); }
+          else if (msg.spType === "jp") { if (msg.anyWon) { if (GS.Audio) GS.Audio.playJackpotFanfare(); showWheelBanner("👑 おやじJP!! +" + msg.reward.toLocaleString() + "枚!!", "", 3000); } else showWheelBanner("👑 おやじJPポケット！", "スタンプ10個賭けていれば…！", 2400); }
           renderAllUI();
-        } else if (msg.t === "fish_start") {
-          phase = "FISHING"; hideWheelBanner(); el.fishingOverlay.classList.remove("hidden");
-          el.fishingModeBadge.textContent = msg.isTairyo ? "★ 大漁 タイム!! ★" : "⚓ 漁 タイム！";
-          el.fishingModeBadge.classList.toggle("tairyo", msg.isTairyo);
-          GS.Fishing.start(msg.isTairyo, msg.reachByPlayer, true, msg.roundNetas); syncFishingHud();
-        } else if (msg.t === "f_snap") { GS.Fishing.applySnapshot(msg); syncFishingHud(); }
-        else if (msg.t === "fish_cast") { GS.Fishing.applyRemoteCast(msg); if (msg.seats) applySeatsFromNet(msg.seats); syncFishingHud(); }
-        else if (msg.t === "fish_end") { GS.Fishing.stop(); el.fishingOverlay.classList.add("hidden"); if (msg.seats) applySeatsFromNet(msg.seats); }
-        else if (msg.t === "payout") {
+        } else if (msg.t === "payout") {
           phase = "PAYOUT"; save.jpPool = msg.jpPool || save.jpPool;
           if (msg.seats) applySeatsFromNet(msg.seats);
           if (seats[mySeatIdx].roundWinTotal > 0 && GS.Audio) GS.Audio.playCoinCascade(seats[mySeatIdx].roundWinTotal);
@@ -931,7 +908,7 @@
   }
 
   // =========================================================================
-  // UIレンダリング（おすすめ皿＋お好み盛ビルダー＋36種ネタ図鑑）
+  // UIレンダリング（1行スッキリHUD・10皿重ねがけカード・抽選中フルサイズライブ表示）
   // =========================================================================
   function renderOnlineLobby() {
     const inRoom = isOnline();
@@ -956,28 +933,15 @@
 
   function renderAllUI() {
     const focus = seats[getFocusSeatIdx()], mode = getModeObj();
-    el.ownMedalLabel.textContent = focus.name + " MEDAL";
+    el.ownMedalLabel.textContent = focus.name;
     el.medalValue.textContent = focus.medals.toLocaleString();
     el.refillBtn.classList.toggle("hidden", focus.medals >= GS.REFILL_THRESHOLD);
     el.jpPoolValue.textContent = save.jpPool.toLocaleString();
-    el.modePill.textContent = mode.shortLabel; el.modePill.className = "mode-pill " + mode.cssClass;
-    el.boardPatternPill.textContent = roundBoard ? roundBoard.patternName : "階段 1-2-3-4-5";
-    el.muteQuickBtn.textContent = save.settings.muted ? "🔇" : "🔊";
-
-    const phaseNames = {
-      BET: "注文タイム", BALL_1_3: "1〜3球 抽選中", FREE_CHOICE: "フリーチョイス!",
-      BALL_4_5: "4〜5球 抽選中", OYAJI_SP_BET: "おやじSP賭け", OYAJI_SP_BALL: "EXボール抽選!!",
-      FISHING: GS.Fishing.isTairyo ? "★ 大漁!! ★" : "⚓ 漁!!", PAYOUT: "お会計・結果"
-    };
-    el.phasePill.textContent = phaseNames[phase] || phase;
-
-    el.stampDots.innerHTML = "";
-    for (let i = 1; i <= GS.STAMP_MAX; i++) {
-      const d = document.createElement("span");
-      d.className = "stamp-dot" + (i <= focus.stamps ? " filled" : "") + (i === 5 ? " mile5" : "") + (i === 10 ? " mile10" : "");
-      el.stampDots.appendChild(d);
-    }
     el.stampCountText.textContent = focus.stamps + "/10";
+    el.stampBarFill.style.width = Math.round((focus.stamps / GS.STAMP_MAX) * 100) + "%";
+    el.modePill.textContent = mode.shortLabel;
+    el.modePill.className = "mode-pill " + mode.cssClass;
+    el.muteQuickBtn.textContent = save.settings.muted ? "🔇" : "🔊";
 
     if (isOnline()) {
       el.onlineStrip.classList.remove("hidden"); el.hudRoomCode.textContent = GS.Network.roomCode;
@@ -997,10 +961,11 @@
     if (!isOnline() && save.settings.playerCount > 1) {
       el.localSeatTabs.classList.remove("hidden"); el.localSeatTabs.innerHTML = "";
       getActiveSeats().forEach((s) => {
+        const tot = getSeatTotals(s);
         const b = document.createElement("button"); b.type = "button";
         b.className = "seat-tab" + (s.idx === activeLocalSeat ? " active" : "");
         b.style.setProperty("--sc", GS.PLAYER_THEMES[s.idx].color);
-        b.textContent = s.name + " " + s.medals + "枚 (" + s.plates.length + "皿)";
+        b.textContent = s.name + " " + s.medals + "枚 (" + tot.plates + "皿)";
         b.addEventListener("click", () => { activeLocalSeat = s.idx; updateWheelReachHighlights(); renderAllUI(); });
         el.localSeatTabs.appendChild(b);
       });
@@ -1009,33 +974,38 @@
     el.ballHistoryBar.innerHTML = "";
     if (ballHistory.length === 0) {
       const c = document.createElement("span"); c.className = "ball-chip";
-      c.textContent = (roundBoard ? roundBoard.patternName : "") + " / SP×" + (roundBoard ? roundBoard.spCount : 2);
+      c.textContent = (roundBoard ? roundBoard.patternName : "") + " / 16ポケット(反時計回り)";
       el.ballHistoryBar.appendChild(c);
     } else {
       ballHistory.forEach((h) => {
         const c = document.createElement("span");
         c.className = "ball-chip" + (h.isSp ? " sp" : "") + (h.isGold ? " gold" : "");
-        c.textContent = (h.num === "EX" ? "EX:" : h.num + "球:") + h.content;
+        c.textContent = (h.num === "EX" ? "EX:" : h.num + ":") + h.content;
         el.ballHistoryBar.appendChild(c);
       });
     }
 
-    el.betPanel.classList.toggle("hidden", phase !== "BET" && phase !== "BALL_1_3" && phase !== "BALL_4_5" && phase !== "OYAJI_SP_BALL");
+    const isRolling = phase === "BALL_1_3" || phase === "BALL_4_5" || phase === "OYAJI_SP_BALL";
+    el.betPanel.classList.toggle("hidden", phase !== "BET");
+    el.livePlatesPanel.classList.toggle("hidden", !isRolling);
     el.freeChoicePanel.classList.toggle("hidden", phase !== "FREE_CHOICE");
     el.oyajiSpPanel.classList.toggle("hidden", phase !== "OYAJI_SP_BET");
     el.payoutPanel.classList.toggle("hidden", phase !== "PAYOUT");
 
-    if (phase === "BET" || phase === "BALL_1_3" || phase === "BALL_4_5" || phase === "OYAJI_SP_BALL") renderMenuOrCustomPanel(focus);
-    if (phase === "FREE_CHOICE") renderFreeChoicePanel(focus);
-    if (phase === "OYAJI_SP_BET") renderOyajiSpPanel(focus);
-    if (phase === "PAYOUT") renderPayoutPanel(focus);
+    if (phase === "BET") renderBetPanel(focus);
+    else if (isRolling) renderLivePlatesPanel(focus);
+    else if (phase === "FREE_CHOICE") renderFreeChoicePanel(focus);
+    else if (phase === "OYAJI_SP_BET") renderOyajiSpPanel(focus);
+    else if (phase === "PAYOUT") renderPayoutPanel(focus);
 
-    renderMyPlates(focus);
     updateWheelReachHighlights();
   }
 
-  function renderMenuOrCustomPanel(focus) {
-    const canBuy = phase === "BET" && !(isGuest() && focus.ready);
+  function renderBetPanel(focus) {
+    const canBuy = !(isGuest() && focus.ready);
+    const tot = getSeatTotals(focus);
+    el.betSummaryTag.textContent = tot.plates + "皿 / " + tot.bet + "枚";
+
     const isCustom = activeCat === "custom";
     el.menuGrid.classList.toggle("hidden", isCustom);
     el.customBuilder.classList.toggle("hidden", !isCustom);
@@ -1045,48 +1015,73 @@
     } else {
       el.menuGrid.innerHTML = "";
       const filtered = roundMenu.filter((d) => activeCat === "all" || d.type === activeCat);
-      const boughtIds = new Set(focus.plates.map((p) => p.menuUid));
+      const stackBySig = {};
+      focus.plates.forEach((p) => { stackBySig[p.sig] = p.stack; });
+
       filtered.forEach((d) => {
-        const btn = document.createElement("button"); btn.type = "button";
-        btn.className = "dish-card type-" + d.type + (boughtIds.has(d.uid) ? " bought" : "");
-        btn.disabled = !canBuy;
-        const cost = d.baseBet * activeBetMult, pay = d.basePayout * activeBetMult;
-        const fcTag = GS.PLATE_TYPES[d.type].fcChance > 0 ? '<span class="dish-fc-tag">フリー枠有</span>' : "";
-        const iconsHtml = d.netas.map((nid) => '<img src="' + GS.SushiArt.getDataURL(nid) + '" alt="' + GS.NETA_MAP[nid].name + '" title="' + GS.NETA_MAP[nid].name + '" />').join("");
-        btn.innerHTML = '<div class="dish-top"><span class="dish-name">' + d.title + '</span><span class="dish-bet">' + cost + '枚</span></div>' +
+        const st = stackBySig[d.sig] || 0;
+        const card = document.createElement("div");
+        card.className = "dish-card type-" + d.type + (st > 0 ? " stacked" : "");
+        card.setAttribute("role", "button");
+        const iconsHtml = d.netas.map((nid) => '<img src="' + GS.SushiArt.getDataURL(nid) + '" alt="' + GS.NETA_MAP[nid].name + '" />').join("");
+        const payNow = st > 0 ? (d.basePayout * st) : d.basePayout;
+        const stackHtml = st > 0
+          ? '<span class="stack-ctrl"><span class="stack-badge">×' + st + '皿</span><button type="button" class="stack-minus-btn" data-sub="' + d.sig + '" title="1皿減らす">−</button></span>'
+          : '<span class="dish-mult">×' + d.mult + '倍</span>';
+
+        card.innerHTML =
+          '<div class="dish-top"><span class="dish-name">' + d.title + '</span><span class="dish-bet">' + d.baseBet + '枚</span></div>' +
           '<div class="dish-icons">' + iconsHtml + '</div>' +
-          '<div class="dish-foot"><span class="dish-pay">→ ' + pay.toLocaleString() + '枚</span>' + fcTag + '</div>';
-        btn.addEventListener("click", () => buyPlateForSeat(focus.idx, d.uid, activeBetMult));
-        el.menuGrid.appendChild(btn);
+          '<div class="dish-foot"><span class="dish-pay">→ ' + payNow.toLocaleString() + '枚</span>' + stackHtml + '</div>';
+
+        card.addEventListener("click", (e) => {
+          if (!canBuy) return;
+          const minusBtn = e.target.closest("button[data-sub]");
+          if (minusBtn) { e.stopPropagation(); subDishStack(focus.idx, minusBtn.dataset.sub); return; }
+          addMenuDish(focus.idx, d.uid);
+        });
+        el.menuGrid.appendChild(card);
+      });
+    }
+
+    // 注文済みコンパクト横バー（タップで1皿減らせる）
+    el.betOrderStrip.innerHTML = "";
+    if (focus.plates.length === 0) {
+      el.betOrderStrip.innerHTML = '<span class="empty-strip-msg">タップで注文・同じお皿は10皿まで重ねがけOK！</span>';
+    } else {
+      focus.plates.forEach((p) => {
+        const chip = document.createElement("span");
+        chip.className = "order-chip";
+        chip.title = "タップで1皿減らす";
+        chip.textContent = p.title + " ×" + p.stack + " (" + (p.baseBet * p.stack) + "枚) ✕";
+        chip.addEventListener("click", () => { if (canBuy) subDishStack(focus.idx, p.sig); });
+        el.betOrderStrip.appendChild(chip);
       });
     }
 
     el.autoOrderBtn.disabled = !canBuy;
     el.clearOrderBtn.disabled = !canBuy || focus.plates.length === 0;
-    if (phase === "BET") {
-      el.confirmOrderBtn.disabled = false;
-      if (isGuest() && focus.ready) { el.confirmOrderBtn.textContent = "準備OK（ホスト発射待ち）"; el.confirmOrderBtn.disabled = true; }
-      else if (el.confirmOrderBtn.dataset.forceStart === "1") el.confirmOrderBtn.textContent = "今すぐ発射！";
-      else el.confirmOrderBtn.textContent = (isGuest() ? "準備OK！(" : "発射！(") + focus.plates.length + "皿)";
-    } else {
-      el.confirmOrderBtn.disabled = true;
-      el.confirmOrderBtn.textContent = phase === "OYAJI_SP_BALL" ? "EXボール抽選中…" : ("第" + ballNumber + "球 抽選中…");
-    }
+    if (isGuest() && focus.ready) { el.confirmOrderBtn.textContent = "準備OK（ホスト発射待ち）"; el.confirmOrderBtn.disabled = true; }
+    else if (el.confirmOrderBtn.dataset.forceStart === "1") { el.confirmOrderBtn.textContent = "今すぐ発射！"; el.confirmOrderBtn.disabled = false; }
+    else { el.confirmOrderBtn.textContent = (isGuest() ? "準備OK！(" : "発射！(") + tot.bet + "枚)"; el.confirmOrderBtn.disabled = false; }
   }
 
   function renderCustomBuilder(focus, canBuy) {
     if (!roundBoard) return;
     const draftCounts = GS.countArray(customDraft);
     const boardCounts = roundBoard.netaCounts;
-    const netaList = Object.keys(boardCounts).sort((a, b) => boardCounts[b] - boardCounts[a]);
+    const netaList = roundBoard.orderIds || Object.keys(boardCounts);
 
     el.cbNetaPalette.innerHTML = "";
     netaList.forEach((id) => {
       const spec = GS.NETA_MAP[id], maxOnBoard = boardCounts[id] || 0, used = draftCounts[id] || 0;
+      const bIdx = roundBoard.netaBlockMap ? (roundBoard.netaBlockMap[id] || 0) : 0;
+      const pal = GS.BLOCK_COLORS[bIdx % GS.BLOCK_COLORS.length];
       const b = document.createElement("button"); b.type = "button"; b.className = "cb-neta-btn";
+      b.style.setProperty("--bc", pal.border);
       b.disabled = !canBuy || customDraft.length >= 5 || used >= maxOnBoard;
       b.innerHTML = '<img src="' + GS.SushiArt.getDataURL(id) + '" alt="' + spec.name + '" />' +
-        '<div><span>' + spec.short + '</span><span class="cb-cnt">盤面' + maxOnBoard + '枠 (残' + (maxOnBoard - used) + ')</span></div>';
+        '<div><span>' + spec.short + '</span><span class="cb-cnt">' + maxOnBoard + '枠 (残' + (maxOnBoard - used) + ')</span></div>';
       b.addEventListener("click", () => {
         if (customDraft.length < 5 && (GS.countArray(customDraft)[id] || 0) < maxOnBoard) {
           customDraft.push(id); if (GS.Audio) GS.Audio.playClick(); renderCustomBuilder(focus, canBuy);
@@ -1110,49 +1105,87 @@
 
     const len = customDraft.length;
     if (len === 0) {
-      el.cbTypeLabel.textContent = "1〜2貫:丸皿 / 3貫:ゲタ / 5貫:舟盛";
+      el.cbTypeLabel.textContent = "1〜2貫:丸(3) / 3貫:ゲタ(5) / 5貫:舟(10)";
       el.cbPayLabel.textContent = "→ 0枚";
       el.cbAddPlateBtn.disabled = true;
     } else if (len === 4) {
-      el.cbTypeLabel.textContent = "あと1貫追加で「舟盛(5貫)」になるよ！";
+      el.cbTypeLabel.textContent = "あと1貫追加で「舟盛(10枚)」に！";
       el.cbPayLabel.textContent = "4貫不可";
       el.cbAddPlateBtn.disabled = true;
     } else {
       const tId = GS.getDishTypeByLen(len);
-      const cost = GS.PLATE_TYPES[tId].baseBet * activeBetMult;
-      const pay = GS.calcPlatePayout(tId, customDraft, boardCounts, getModeObj()) * activeBetMult;
-      el.cbTypeLabel.textContent = GS.PLATE_TYPES[tId].name + " (" + cost + "枚)";
-      el.cbPayLabel.textContent = "→ " + pay.toLocaleString() + "枚";
+      const q = GS.calcPlateQuote(tId, customDraft, boardCounts, getModeObj());
+      el.cbTypeLabel.textContent = GS.PLATE_TYPES[tId].name + " (" + q.baseBet + "枚)";
+      el.cbPayLabel.textContent = "→ " + q.payout.toLocaleString() + "枚 (×" + q.mult + ")";
       el.cbAddPlateBtn.disabled = !canBuy;
     }
+  }
+
+  function renderPlateRowsInto(container, focus) {
+    container.innerHTML = "";
+    if (focus.plates.length === 0) {
+      container.innerHTML = '<div class="empty-strip-msg" style="text-align:center;padding:16px">注文皿なし（観戦中）</div>';
+      return;
+    }
+    const hits = getSeatEffectiveHitCounts(focus);
+    focus.plates.forEach((pl) => {
+      const missing = getMissingNetasForPlate(pl, hits);
+      const isReach = !pl.won && missing.length === 1;
+      const row = document.createElement("div");
+      row.className = "plate-row" + (pl.won ? " bingo" : isReach ? " reach" : "");
+      const remHits = Object.assign({}, hits);
+      let fcLeft = focus.fcPickedNeta;
+      const netasHtml = pl.netas.map((nid) => {
+        let cls = "";
+        if (remHits[nid] && remHits[nid] > 0) {
+          remHits[nid]--;
+          if (fcLeft === nid) { cls = " free"; fcLeft = null; } else cls = " hit";
+        }
+        return '<span class="pr-neta-pill' + cls + '"><img src="' + GS.SushiArt.getDataURL(nid) + '" alt="" />' + GS.NETA_MAP[nid].short + '</span>';
+      }).join("");
+      const stTxt = pl.won ? "ビンゴ!!" : isReach ? "リーチ!!" : ("あと" + missing.length);
+      const totalPay = pl.basePayout * pl.stack;
+      row.innerHTML =
+        '<div class="pr-left"><span class="pr-tag">' + GS.PLATE_TYPES[pl.type].name + ' ×' + pl.stack + '</span><div class="pr-netas">' + netasHtml + '</div></div>' +
+        '<div class="pr-right"><span class="pr-pay">' + totalPay.toLocaleString() + '枚</span><span class="pr-status">' + stTxt + '</span></div>';
+      container.appendChild(row);
+    });
+  }
+
+  function renderLivePlatesPanel(focus) {
+    el.livePhaseTitle.textContent = phase === "OYAJI_SP_BALL" ? "🔥 EXボール 抽選中!!" : ("第 " + ballNumber + " 球 抽選中… (残り " + (5 - ballNumber) + " 球)");
+    // 3球目終了前まではフリーチョイス当落を隠してドキドキ感を演出！（獲得済みなら発動中/完了を表示）
+    el.fcLiveBadge.classList.toggle("hidden", !(focus.hasFreeChoice && ballNumber >= 3));
+    renderPlateRowsInto(el.livePlatesList, focus);
   }
 
   function renderFreeChoicePanel(focus) {
     const canPick = focus.hasFreeChoice && !focus.fcPickedNeta;
     el.fcSubText.textContent = canPick
-      ? (focus.name + " のフリーチョイス！空きポケットがあるネタを1つ選ぼう（盤面直タップOK）")
+      ? (focus.name + " のフリーチョイス！好きな空きネタを1つ選ぼう（盤面直タップOK）")
       : "他のプレイヤーのフリーチョイス選択を待っています…";
     el.fcNetaGrid.innerHTML = "";
     el.fcAutoPickBtn.disabled = !canPick;
     const reachSet = new Set(getReachNetasForSeat(focus));
 
-    Object.keys(roundBoard.netaCounts).forEach((id) => {
+    (roundBoard.orderIds || Object.keys(roundBoard.netaCounts)).forEach((id) => {
       const openCnt = getOpenPocketCountForNeta(id);
       if (openCnt <= 0) return;
       const n = GS.NETA_MAP[id], isHot = reachSet.has(id);
       const b = document.createElement("button"); b.type = "button";
       b.className = "fc-btn" + (isHot ? " hot" : ""); b.disabled = !canPick;
       b.innerHTML = '<img src="' + GS.SushiArt.getDataURL(id) + '" alt="' + n.name + '" />' +
-        '<div><strong>' + n.name + '</strong><span class="fc-hint">' + (isHot ? "★リーチ＆ビンゴ対象！" : ("残り空き " + openCnt + "枠")) + '</span></div>';
+        '<div><strong>' + n.name + '</strong><span class="fc-hint">' + (isHot ? "★即ビンゴ対象!!" : ("空き " + openCnt + "枠")) + '</span></div>';
       b.addEventListener("click", () => pickFreeChoiceNeta(focus.idx, id));
       el.fcNetaGrid.appendChild(b);
     });
+    renderPlateRowsInto(el.fcPlatesPreview, focus);
   }
 
   function renderOyajiSpPanel(focus) {
     el.spPocketSummary.innerHTML = "";
     if (spBoard) {
-      const counts = { ryo: 0, tairyo: 0, pudding: 0, jp: 0, gag: 0 };
+      const counts = { jp: 0, pudding: 0, bonus: 0, gag: 0 };
       spBoard.forEach((v) => { if (v && counts[v] !== undefined) counts[v]++; });
       Object.keys(counts).forEach((k) => {
         if (counts[k] <= 0) return;
@@ -1190,54 +1223,6 @@
     el.nextRoundBtn.textContent = isGuest() ? "ホストの次ゲーム開始待ち…" : "次のゲームへ！";
   }
 
-  function renderMyPlates(focus) {
-    el.myPlatesLabel.textContent = focus.name + " の注文皿 (" + focus.plates.length + "/" + GS.MAX_PLATES_PER_ROUND + ")";
-    el.fcTicketBadge.classList.toggle("hidden", !focus.hasFreeChoice);
-    el.myPlatesList.innerHTML = "";
-    if (focus.plates.length === 0) {
-      el.myPlatesList.innerHTML = '<div class="empty-plates">上のメニューまたは「お好み」からお皿を注文しよう！</div>';
-      return;
-    }
-    const hits = getSeatEffectiveHitCounts(focus);
-    focus.plates.forEach((pl) => {
-      const missing = getMissingNetasForPlate(pl, hits);
-      const isReach = !pl.won && missing.length === 1;
-      const row = document.createElement("div");
-      row.className = "plate-row" + (pl.won ? " bingo" : isReach ? " reach" : "");
-
-      // マルチセット対応：同じネタが複数貫ある場合、当たった貫数分だけ順番に緑/青点灯させる！
-      const remHits = Object.assign({}, hits);
-      let fcLeft = focus.fcPickedNeta;
-      const netasHtml = pl.netas.map((nid) => {
-        let cls = "";
-        if (remHits[nid] && remHits[nid] > 0) {
-          remHits[nid]--;
-          if (fcLeft === nid) { cls = " free"; fcLeft = null; }
-          else cls = " hit";
-        }
-        return '<span class="pr-neta-pill' + cls + '"><img src="' + GS.SushiArt.getDataURL(nid) + '" alt="" />' + GS.NETA_MAP[nid].short + '</span>';
-      }).join("");
-      const stTxt = pl.won ? "ビンゴ!!" : isReach ? "リーチ!!" : ("あと" + missing.length);
-      row.innerHTML = '<div class="pr-left"><span class="pr-tag">' + GS.PLATE_TYPES[pl.type].name + (pl.mult > 1 ? "×" + pl.mult : "") + '</span><div class="pr-netas">' + netasHtml + '</div></div>' +
-        '<div class="pr-right"><span class="pr-pay">' + pl.payout.toLocaleString() + '枚</span><span class="pr-status">' + stTxt + '</span></div>';
-      el.myPlatesList.appendChild(row);
-    });
-  }
-
-  function syncFishingHud() {
-    const pIdx = isOnline() ? mySeatIdx : fishingLocalSeat, s = seats[pIdx];
-    el.fishingTimerText.textContent = GS.Fishing.timer.toFixed(1);
-    el.fishingMedalText.textContent = s.medals.toLocaleString();
-    el.fishingHaulText.textContent = "+" + s.fishEarned.toLocaleString();
-    const reach = getReachNetasForSeat(s);
-    el.fishingReachTicker.textContent = reach.length > 0
-      ? ("★ リーチネタを釣れば即ビンゴ!! → " + reach.map((id) => GS.NETA_MAP[id].name).join("・"))
-      : (GS.Fishing.isTairyo ? "光る魚群に網(20枚)を投げて大儲け!!" : "魚をタップして捕獲しよう！");
-    el.fishToolSingleBtn.classList.toggle("selected", fishingTool === "single");
-    el.fishToolNetBtn.classList.toggle("selected", fishingTool === "net");
-    rebuildFishingLocalSeatBar();
-  }
-
   function syncSettingsUI() {
     const pc = save.settings.playerCount || 1, guest = isGuest(), online = isOnline();
     el.titlePlayerGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", Number(b.dataset.players) === pc));
@@ -1260,8 +1245,8 @@
   function renderDexModal() {
     const st = save.stats;
     const statItems = [
-      ["総ゲーム数", st.totalGames], ["総ビンゴ数", st.totalBingos], ["最高単発獲得", st.bestWin.toLocaleString()],
-      ["おやじSP突入", st.spCount], ["漁 / 大漁", st.ryoCount + " / " + st.tairyoCount], ["プリン / JP", st.puddingWins + " / " + st.jpWins]
+      ["総ゲーム数", st.totalGames], ["総ビンゴ数", st.totalBingos], ["最高獲得", st.bestWin.toLocaleString()],
+      ["おやじSP", st.spCount], ["ボーナス", st.bonusWins || 0], ["プリン / JP", st.puddingWins + " / " + st.jpWins]
     ];
     el.statsGrid.innerHTML = statItems.map(([k, v]) => '<div class="stat-box"><span class="stat-k">' + k + '</span><span class="stat-v">' + v + '</span></div>').join("");
 
@@ -1301,23 +1286,11 @@
 
     const centerInfo = {
       showOyaji: phase === "OYAJI_SP_BET" || phase === "OYAJI_SP_BALL",
-      title: phase === "BET" ? "ご注文どうぞ！" : phase === "FREE_CHOICE" ? "フリーチョイス!" : phase === "OYAJI_SP_BET" ? "おやじSP!!" : phase === "OYAJI_SP_BALL" ? "EXボール!!" : phase === "PAYOUT" ? "お会計！" : "ガッポリすし",
-      sub: phase === "BET" ? (roundBoard ? roundBoard.patternName : "お皿を注文しよう") : phase === "FREE_CHOICE" ? "空きネタを1つタップ！" : phase === "OYAJI_SP_BET" ? "スタンプ賭けを選んで発射" : phase === "OYAJI_SP_BALL" ? "運命の13ポケット抽選!" : phase === "PAYOUT" ? ("合計 +" + seats[getFocusSeatIdx()].roundWinTotal.toLocaleString() + "枚") : ("第 " + ballNumber + " 球 抽選中…"),
-      extra: (phase === "BALL_1_3" || phase === "BALL_4_5") ? ("残り " + (5 - ballNumber) + " 球") : (phase === "BET" ? "全36種から毎ゲーム厳選!" : "")
+      title: phase === "BET" ? "ご注文どうぞ" : phase === "FREE_CHOICE" ? "フリー!" : phase === "OYAJI_SP_BET" ? "おやじSP!!" : phase === "OYAJI_SP_BALL" ? "EX抽選!!" : phase === "PAYOUT" ? "お会計" : ("第" + ballNumber + "球"),
+      sub: phase === "BET" ? (roundBoard ? roundBoard.patternName : "") : phase === "FREE_CHOICE" ? "1つタップ!" : phase === "OYAJI_SP_BET" ? "スタンプ賭け" : phase === "OYAJI_SP_BALL" ? "空き11枠!" : phase === "PAYOUT" ? ("+" + seats[getFocusSeatIdx()].roundWinTotal.toLocaleString() + "枚") : "抽選中…",
+      extra: (phase === "BALL_1_3" || phase === "BALL_4_5") ? ("残り " + (5 - ballNumber) + " 球") : ""
     };
     GS.Wheel.render(wheelCtx, quality, centerInfo);
-
-    if (phase === "FISHING" && GS.Fishing.active) {
-      GS.Fishing.update(dt, isGuest());
-      GS.Fishing.render(fishCtx, quality, isOnline() ? mySeatIdx : fishingLocalSeat);
-      el.fishingTimerText.textContent = GS.Fishing.timer.toFixed(1);
-      if (isHost()) {
-        fishSnapAccum += dt;
-        if (fishSnapAccum >= (GS.ONLINE_CONFIG.fishSnapIntervalSec || 0.085)) {
-          fishSnapAccum = 0; GS.Network.broadcast(GS.Fishing.buildSnapshot());
-        }
-      }
-    }
     global.requestAnimationFrame(loop);
   }
 
@@ -1386,17 +1359,10 @@
       el.plateCatTabs.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
       renderAllUI();
     });
-    el.betMultGroup.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-mult]"); if (!b) return;
-      activeBetMult = Number(b.dataset.mult);
-      el.betMultGroup.querySelectorAll("button").forEach((x) => x.classList.toggle("selected", x === b));
-      renderAllUI();
-    });
     el.cbClearBtn.addEventListener("click", () => { customDraft = []; renderAllUI(); });
     el.cbAddPlateBtn.addEventListener("click", () => {
       if (customDraft.length > 0 && customDraft.length !== 4) {
-        buyCustomPlateForSeat(getFocusSeatIdx(), customDraft, activeBetMult);
-        customDraft = []; renderAllUI();
+        addCustomDish(getFocusSeatIdx(), customDraft);
       }
     });
 
@@ -1413,10 +1379,6 @@
     el.spBetJpBtn.addEventListener("click", () => setSpBetForSeat(getFocusSeatIdx(), "jp"));
     el.launchExBallBtn.addEventListener("click", () => launchExBall());
     el.nextRoundBtn.addEventListener("click", () => { if (!isGuest()) startNewRound(null); });
-
-    el.fishToolSingleBtn.addEventListener("click", () => { fishingTool = "single"; syncFishingHud(); });
-    el.fishToolNetBtn.addEventListener("click", () => { fishingTool = "net"; syncFishingHud(); });
-    fishCanvas.addEventListener("pointerdown", (e) => { e.preventDefault(); handleFishingTap(e.clientX, e.clientY); });
 
     const doRefill = () => {
       const idx = getFocusSeatIdx();
@@ -1449,9 +1411,7 @@
       save.settings.rtpMode = b.dataset.rtp; GS.Storage.markDirty(); GS.Storage.flush(true);
       const anyBought = getActiveSeats().some((s) => s.plates.length > 0);
       if (phase === "BET" && !anyBought) {
-        roundBoard = GS.generateRoundBoard(getModeObj());
         roundMenu = GS.generateRoundMenu(roundBoard, getModeObj());
-        GS.Wheel.resetRound(roundBoard);
         if (isHost()) GS.Network.broadcast({ t: "round_init", board: roundBoard, menu: roundMenu, jpPool: save.jpPool, seats: serializeSeatsForNet() });
       } else showToast("変更した難易度は次のゲームから反映されます");
       if (isHost()) broadcastLobby(); syncSettingsUI(); renderAllUI();
@@ -1497,11 +1457,9 @@
     el.onlineNickInput.value = save.settings.nickname || "";
 
     GS.Wheel.onBallSettled = handleBallSettled;
-    GS.Fishing.init({ onFinished: () => finishFishingPhase() });
-
     initNetworkCallbacks();
     loadLocalSeatsFromSave();
-    roundBoard = GS.generateRoundBoard(getModeObj());
+    roundBoard = GS.generateRoundBoard();
     roundMenu = GS.generateRoundMenu(roundBoard, getModeObj());
     GS.Wheel.resetRound(roundBoard);
 

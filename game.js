@@ -2050,6 +2050,7 @@
       else if (e.code === "ArrowLeft") players[3].keyLeft = false; else if (e.code === "ArrowRight") players[3].keyRight = false; else if (e.code === "ArrowUp") players[3].keyShoot = false;
     });
 
+    ["goSushiHudBtn", "goSushiTitleBtn"].forEach((id) => { const a = document.getElementById(id); if (a) a.addEventListener("click", () => { FH.Storage.markDirty(); FH.Storage.flush(true); }); });
     global.addEventListener("beforeunload", () => { FH.Storage.flush(true); FH.Network.disconnect(true); });
   }
 

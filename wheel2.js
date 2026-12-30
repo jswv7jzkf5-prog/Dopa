@@ -309,14 +309,13 @@
       ctx.strokeStyle = "#fff5a8"; ctx.lineWidth = 3.5; ctx.stroke();
       ctx.fillStyle = "#2b0c00"; ctx.font = "900 28px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText("JP", 0, 2);
-    } else if (id === "ryo" || id === "tairyo") {
-      const col = id === "tairyo" ? "#ffaa00" : "#1ea8e0";
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 34, 0, TWO_PI); ctx.fill();
-      ctx.strokeStyle = "#fff6c2"; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.ellipse(4, 0, 18, 10, 0, 0, TWO_PI); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-24, -10); ctx.lineTo(-24, 10); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(12, -2, 2.5, 0, TWO_PI); ctx.fill();
+    } else if (id === "bonus") {
+      const bg = ctx.createRadialGradient(0, 0, 4, 0, 0, 35);
+      bg.addColorStop(0, "#fff8b8"); bg.addColorStop(0.55, "#24c982"); bg.addColorStop(1, "#0d6640");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, 34, 0, TWO_PI); ctx.fill();
+      ctx.strokeStyle = "#fff5a8"; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.fillStyle = "#fffbe0"; ctx.font = "900 26px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("BONUS", 0, 2);
     }
     ctx.restore();
   }
@@ -340,29 +339,30 @@
     },
     preloadAll() {
       GS.NETA_SPECS.forEach((n) => this.getCanvas(n.id));
-      ["oyaji_sp", "pudding", "jp", "ryo", "tairyo"].forEach((k) => this.getCanvas(k));
+      ["oyaji_sp", "pudding", "jp", "bonus"].forEach((k) => this.getCanvas(k));
     }
   };
 
   // =========================================================================
-  // Part 2: 動的18ポケット物理回転ルーレット（GS.Wheel）
+  // Part 2: 初代16ポケット連続ブロック物理回転ルーレット（反時計回りボール抽選）
   // =========================================================================
-  const NUM_POCKETS = 18;
+  const NUM_POCKETS = 16;
   const SECTOR_ANG = TWO_PI / NUM_POCKETS;
   const SIZE = 1080;
   const CX = SIZE / 2;
   const CY = SIZE / 2;
-  const R_OUTER = 478;
-  const R_PIN = 408;
-  const R_POCKET = 334;
-  const R_INNER = 205;
-  const BALL_R = 22;
+  const R_OUTER = 492;
+  const R_PIN = 428;
+  const R_POCKET = 342;
+  const R_INNER = 178; // 中心をスリムにして16ポケットを大きく見やすく！
+  const BALL_R = 24;
 
   GS.Wheel = {
-    SIZE, CX, CY, R_POCKET, R_INNER,
+    SIZE, CX, CY, R_POCKET, R_INNER, NUM_POCKETS,
     wheelAngle: 0,
-    wheelSpeed: 0.74,
+    wheelSpeed: 0.68, // 盤面は時計回り・ボールは反時計回り！
     pockets: new Array(NUM_POCKETS).fill("maguro"),
+    pocketBlockIdx: new Array(NUM_POCKETS).fill(0),
     netaCounts: {},
     occupied: new Array(NUM_POCKETS).fill(null),
     spBoard: null,
@@ -377,9 +377,12 @@
     onBallSettled: null,
 
     resetRound(boardObj) {
-      this.pockets = (boardObj && Array.isArray(boardObj.pockets) && boardObj.pockets.length === 18)
+      this.pockets = (boardObj && Array.isArray(boardObj.pockets) && boardObj.pockets.length === NUM_POCKETS)
         ? boardObj.pockets.slice()
         : new Array(NUM_POCKETS).fill("maguro");
+      this.pocketBlockIdx = (boardObj && Array.isArray(boardObj.pocketBlockIdx) && boardObj.pocketBlockIdx.length === NUM_POCKETS)
+        ? boardObj.pocketBlockIdx.slice()
+        : new Array(NUM_POCKETS).fill(0);
       this.netaCounts = (boardObj && boardObj.netaCounts) ? Object.assign({}, boardObj.netaCounts) : {};
       this.occupied = new Array(NUM_POCKETS).fill(null);
       this.spBoard = null;
@@ -389,7 +392,7 @@
       this.freeChoiceMarkers = [];
       this.reachNetaSet = new Set();
       this.hitNetaCounts = {};
-      this.wheelSpeed = 0.74;
+      this.wheelSpeed = 0.68;
     },
 
     getPocketContent(idx) {
@@ -397,9 +400,10 @@
       return this.pockets[idx] || "maguro";
     },
 
-    setOyajiSpBoard(spMapArray) { this.spBoard = spMapArray; this.wheelSpeed = 0.92; },
-    clearOyajiSpBoard() { this.spBoard = null; this.wheelSpeed = 0.74; },
+    setOyajiSpBoard(spMapArray) { this.spBoard = spMapArray; this.wheelSpeed = 0.86; },
+    clearOyajiSpBoard() { this.spBoard = null; this.wheelSpeed = 0.68; },
 
+    // 反時計回り（vTheta < 0）物理ボール発射
     launchBall(ballNum, isGold, speedMode, forcedParams) {
       if (this.activeBall) {
         const prev = this.activeBall;
@@ -408,10 +412,10 @@
         this.activeBall = null;
       }
       const fast = speedMode === "fast";
-      const startTheta = forcedParams ? forcedParams.startTheta : (-Math.PI * 0.65 + (Math.random() - 0.5) * 0.4);
-      const initVTheta = forcedParams ? forcedParams.vTheta : -(fast ? 7.6 : 5.8) - Math.random() * 1.9;
-      const friction = forcedParams ? forcedParams.friction : (fast ? 1.55 : 0.96) + Math.random() * 0.24;
-      const dropSpeed = forcedParams ? forcedParams.dropSpeed : (fast ? 3.2 : 2.35) + Math.random() * 0.45;
+      const startTheta = forcedParams ? forcedParams.startTheta : (-Math.PI * 0.6 + (Math.random() - 0.5) * 0.45);
+      const initVTheta = forcedParams ? forcedParams.vTheta : -(fast ? 7.8 : 5.9) - Math.random() * 1.9;
+      const friction = forcedParams ? forcedParams.friction : (fast ? 1.62 : 1.0) + Math.random() * 0.24;
+      const dropSpeed = forcedParams ? forcedParams.dropSpeed : (fast ? 3.25 : 2.35) + Math.random() * 0.45;
       const pinSeed = forcedParams ? forcedParams.pinSeed : Math.floor(Math.random() * 10000);
 
       this.activeBall = {
@@ -442,14 +446,14 @@
 
     getPocketAtCanvasPos(x, y) {
       const dx = x - CX, dy = y - CY, dist = Math.hypot(dx, dy);
-      if (dist < R_INNER - 10 || dist > R_OUTER - 30) return -1;
+      if (dist < R_INNER - 10 || dist > R_OUTER - 26) return -1;
       return Math.floor(normAngle(Math.atan2(dy, dx) - this.wheelAngle) / SECTOR_ANG) % NUM_POCKETS;
     },
 
     _addSpark(x, y, color, count) {
       for (let i = 0; i < count; i++) {
-        const a = Math.random() * TWO_PI, sp = 70 + Math.random() * 180;
-        this.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.35 + Math.random() * 0.2, maxLife: 0.55, color });
+        const a = Math.random() * TWO_PI, sp = 75 + Math.random() * 190;
+        this.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.34 + Math.random() * 0.2, maxLife: 0.54, color });
       }
     },
 
@@ -466,15 +470,15 @@
       if (b.phase === "orbit") {
         b.vTheta *= Math.exp(-b.friction * 0.42 * dt);
         b.theta += b.vTheta * dt;
-        if (Math.abs(b.vTheta) <= b.dropSpeed || b.age > 2.4) { b.phase = "drop"; b.vr = -150; }
+        if (Math.abs(b.vTheta) <= b.dropSpeed || b.age > 2.3) { b.phase = "drop"; b.vr = -165; }
       } else if (b.phase === "drop") {
         b.vTheta *= Math.exp(-b.friction * 0.55 * dt);
-        b.theta += b.vTheta * dt; b.vr -= 320 * dt; b.r += b.vr * dt;
+        b.theta += b.vTheta * dt; b.vr -= 340 * dt; b.r += b.vr * dt;
         if (Math.abs(b.r - R_PIN) < 16) {
-          const pinIdx = Math.floor(normAngle(b.theta) / (TWO_PI / 9));
+          const pinIdx = Math.floor(normAngle(b.theta) / (TWO_PI / 8));
           if (pinIdx !== b.lastPinIdx) {
             b.lastPinIdx = pinIdx;
-            b.vTheta += (((b.pinSeed + pinIdx * 37) % 100) / 100 - 0.5) * 1.4;
+            b.vTheta += (((b.pinSeed + pinIdx * 37) % 100) / 100 - 0.5) * 1.3;
             b.vr *= 0.45;
             if (GS.Audio) GS.Audio.playPinClack(0.7);
             if (quality !== "ultra") this._addSpark(CX + Math.cos(b.theta) * b.r, CY + Math.sin(b.theta) * b.r, "#ffe48a", 6);
@@ -488,25 +492,25 @@
         if (dRel > Math.PI) dRel -= TWO_PI; if (dRel < -Math.PI) dRel += TWO_PI;
         const canLand = (b.forcedPocket >= 0) ? (pIdx === b.forcedPocket) : !this.occupied[pIdx];
         if (!canLand) {
+          // 既埋まりポケットの玉に衝突 → 反時計回り方向へ弾かれて次の空きポケットへ落ちやすい実機法則！
           b.bounceCount++; b.r = R_POCKET + 26; b.vr = 65;
-          const pushDir = (b.vTheta - this.wheelSpeed) <= 0 ? -1 : 1;
-          b.vTheta = this.wheelSpeed + pushDir * (1.85 + Math.min(1.2, b.bounceCount * 0.14));
-          b.theta += pushDir * SECTOR_ANG * 0.42;
+          b.vTheta = this.wheelSpeed - (2.0 + Math.min(1.2, b.bounceCount * 0.14));
+          b.theta -= SECTOR_ANG * 0.46;
           if (GS.Audio) GS.Audio.playOccupiedBounce();
           if (quality !== "ultra") this._addSpark(CX + Math.cos(b.theta) * b.r, CY + Math.sin(b.theta) * b.r, "#7ff2ff", 10);
           if (b.bounceCount > 18) this._lockBallIntoPocket(b, this._findNearestOpenPocket(pIdx, b.forcedPocket));
         } else {
-          b.vTheta += (this.wheelSpeed - b.vTheta) * Math.min(1, dt * 6.5);
+          b.vTheta += (this.wheelSpeed - b.vTheta) * Math.min(1, dt * 6.8);
           b.theta += (b.vTheta + dRel * 7.5) * dt;
           b.r += (R_POCKET - b.r) * Math.min(1, dt * 10);
-          if ((Math.abs(b.vTheta - this.wheelSpeed) < 0.72 && Math.abs(dRel) < 0.14) || b.age > 5.2) this._lockBallIntoPocket(b, pIdx);
+          if ((Math.abs(b.vTheta - this.wheelSpeed) < 0.72 && Math.abs(dRel) < 0.15) || b.age > 5.0) this._lockBallIntoPocket(b, pIdx);
         }
       } else if (b.phase === "settle") {
         b.settleTimer += dt;
         const targetTheta = this.wheelAngle + (b.targetPocket + 0.5) * SECTOR_ANG;
         b.theta = targetTheta + Math.exp(-b.settleTimer * 12) * Math.sin(b.settleTimer * 36) * 0.04;
         b.r = R_POCKET + Math.exp(-b.settleTimer * 10) * Math.cos(b.settleTimer * 30) * 6;
-        if (b.settleTimer >= 0.42) {
+        if (b.settleTimer >= 0.38) {
           const settledIdx = b.targetPocket, ballNum = b.ballNum, isGold = b.isGold;
           this.occupied[settledIdx] = { ballNum, isGold, settleT: 1 };
           this.activeBall = null;
@@ -515,7 +519,7 @@
       }
       if (b && quality !== "ultra") {
         b.trail.push({ x: CX + Math.cos(b.theta) * b.r, y: CY + Math.sin(b.theta) * b.r });
-        if (b.trail.length > 12) b.trail.shift();
+        if (b.trail.length > 11) b.trail.shift();
       }
     },
 
@@ -540,45 +544,46 @@
       ctx.clearRect(0, 0, SIZE, SIZE);
 
       ctx.save();
-      const bowlGrad = ctx.createRadialGradient(CX, CY, R_POCKET, CX, CY, R_OUTER + 48);
-      bowlGrad.addColorStop(0, "#3a1b0e"); bowlGrad.addColorStop(0.75, "#5a2a14");
-      bowlGrad.addColorStop(0.88, "#291008"); bowlGrad.addColorStop(0.95, "#b87a22"); bowlGrad.addColorStop(1, "#4a220c");
-      ctx.beginPath(); ctx.arc(CX, CY, R_OUTER + 42, 0, TWO_PI); ctx.fillStyle = bowlGrad; ctx.fill();
-      ctx.beginPath(); ctx.arc(CX, CY, R_OUTER + 6, 0, TWO_PI); ctx.strokeStyle = "rgba(255,224,140,0.35)"; ctx.lineWidth = 4; ctx.stroke();
-      ctx.beginPath(); ctx.arc(CX, CY, R_OUTER - 32, 0, TWO_PI); ctx.fillStyle = "#1c0e08"; ctx.fill();
+      // 寿司桶の外枠
+      const bowlGrad = ctx.createRadialGradient(CX, CY, R_POCKET, CX, CY, R_OUTER + 42);
+      bowlGrad.addColorStop(0, "#3a1b0e"); bowlGrad.addColorStop(0.76, "#5c2c16");
+      bowlGrad.addColorStop(0.89, "#261008"); bowlGrad.addColorStop(0.95, "#c48428"); bowlGrad.addColorStop(1, "#45200b");
+      ctx.beginPath(); ctx.arc(CX, CY, R_OUTER + 36, 0, TWO_PI); ctx.fillStyle = bowlGrad; ctx.fill();
+      ctx.beginPath(); ctx.arc(CX, CY, R_OUTER + 4, 0, TWO_PI); ctx.strokeStyle = "rgba(255,224,140,0.34)"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(CX, CY, R_OUTER - 32, 0, TWO_PI); ctx.fillStyle = "#180b06"; ctx.fill();
 
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * TWO_PI;
-        ctx.beginPath(); ctx.arc(CX + Math.cos(a) * R_PIN, CY + Math.sin(a) * R_PIN, 9, 0, TWO_PI);
-        ctx.fillStyle = "#ffd966"; ctx.fill(); ctx.strokeStyle = "#6e4200"; ctx.lineWidth = 2; ctx.stroke();
+      // 8本の真鍮ピン
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TWO_PI;
+        ctx.beginPath(); ctx.arc(CX + Math.cos(a) * R_PIN, CY + Math.sin(a) * R_PIN, 9.5, 0, TWO_PI);
+        ctx.fillStyle = "#ffd966"; ctx.fill(); ctx.strokeStyle = "#6e4200"; ctx.lineWidth = 2.2; ctx.stroke();
       }
 
+      // 16ポケット回転テーブル本体
       ctx.save(); ctx.translate(CX, CY); ctx.rotate(this.wheelAngle);
       for (let i = 0; i < NUM_POCKETS; i++) {
         const a0 = i * SECTOR_ANG, a1 = a0 + SECTOR_ANG, mid = (a0 + a1) / 2;
         const occ = this.occupied[i], content = this.getPocketContent(i), isSpMode = !!this.spBoard;
+        const bIdx = this.pocketBlockIdx[i];
 
         ctx.beginPath();
-        ctx.arc(0, 0, R_POCKET + 52, a0, a1);
+        ctx.arc(0, 0, R_POCKET + 64, a0, a1);
         ctx.arc(0, 0, R_INNER, a1, a0, true);
         ctx.closePath();
 
         if (isSpMode) {
-          ctx.fillStyle = occ ? "#262328" : (GS.SP_POCKET_TYPES[content] || GS.SP_POCKET_TYPES.gag).color;
+          ctx.fillStyle = occ ? "#242126" : (GS.SP_POCKET_TYPES[content] || GS.SP_POCKET_TYPES.gag).color;
         } else if (content === "oyaji_sp") {
-          ctx.fillStyle = "#c9142c";
+          ctx.fillStyle = "#cc162e";
         } else {
-          const cntOnBoard = this.netaCounts[content] || 1;
-          if (occ) ctx.fillStyle = "#5c4a26";
-          else if ((this.hitNetaCounts[content] || 0) > 0) ctx.fillStyle = "#35542c";
-          else if (cntOnBoard === 1) ctx.fillStyle = "#562018";
-          else if (cntOnBoard === 2) ctx.fillStyle = "#472518";
-          else ctx.fillStyle = (i % 2 === 0) ? "#2d1a12" : "#3a2216";
+          const pal = GS.BLOCK_COLORS[bIdx >= 0 ? (bIdx % GS.BLOCK_COLORS.length) : 0];
+          ctx.fillStyle = occ ? "#594824" : ((i % 2 === 0) ? pal.bg : pal.bgAlt);
         }
         ctx.fill();
 
+        // リーチ発光＆フリーチョイス発光
         if (!isSpMode && !occ && this.reachNetaSet.has(content)) {
-          ctx.fillStyle = "rgba(255, 230, 80, " + (0.25 + Math.abs(Math.sin(this.pulseTime * 6)) * 0.45).toFixed(2) + ")";
+          ctx.fillStyle = "rgba(255, 232, 85, " + (0.28 + Math.abs(Math.sin(this.pulseTime * 6)) * 0.42).toFixed(2) + ")";
           ctx.fill();
         }
         if (this.freeChoiceEnabled && !occ && content !== "oyaji_sp") {
@@ -586,30 +591,48 @@
           ctx.fillStyle = "rgba(82, 240, 255, " + hi.toFixed(2) + ")"; ctx.fill();
         }
 
-        ctx.strokeStyle = "#d9a238"; ctx.lineWidth = 3.2; ctx.stroke();
-        ctx.beginPath(); ctx.arc(Math.cos(a0) * (R_POCKET + 48), Math.sin(a0) * (R_POCKET + 48), 5.5, 0, TWO_PI); ctx.fillStyle = "#ffe68a"; ctx.fill();
+        // ポケット仕切り線（別ネタの境界は太い金色ライン、同じネタ内は細いライン！）
+        const prevContent = this.getPocketContent((i - 1 + NUM_POCKETS) % NUM_POCKETS);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a0) * R_INNER, Math.sin(a0) * R_INNER);
+        ctx.lineTo(Math.cos(a0) * (R_POCKET + 64), Math.sin(a0) * (R_POCKET + 64));
+        const isBlockBoundary = isSpMode || prevContent !== content;
+        ctx.strokeStyle = isBlockBoundary ? "#ffe066" : "rgba(255,220,140,0.42)";
+        ctx.lineWidth = isBlockBoundary ? 5.5 : 2.2;
+        ctx.stroke();
 
-        const cupX = Math.cos(mid) * R_POCKET, cupY = Math.sin(mid) * R_POCKET;
-        ctx.beginPath(); ctx.arc(cupX, cupY, 27, 0, TWO_PI);
-        ctx.fillStyle = "rgba(0,0,0,0.42)"; ctx.fill(); ctx.strokeStyle = "rgba(255,220,140,0.42)"; ctx.lineWidth = 2; ctx.stroke();
+        // 外周の金縁＆丸鋲
+        ctx.beginPath(); ctx.arc(0, 0, R_POCKET + 64, a0, a1);
+        ctx.strokeStyle = "#d9a238"; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(Math.cos(a0) * (R_POCKET + 58), Math.sin(a0) * (R_POCKET + 58), isBlockBoundary ? 7 : 4.5, 0, TWO_PI);
+        ctx.fillStyle = isBlockBoundary ? "#fff099" : "#d9a84c"; ctx.fill();
 
+        // ポケットカップ凹み
+        const cupX = Math.cos(mid) * (R_POCKET + 12), cupY = Math.sin(mid) * (R_POCKET + 12);
+        ctx.beginPath(); ctx.arc(cupX, cupY, 30, 0, TWO_PI);
+        ctx.fillStyle = "rgba(0,0,0,0.42)"; ctx.fill();
+        ctx.strokeStyle = "rgba(255,224,150,0.45)"; ctx.lineWidth = 2.2; ctx.stroke();
+
+        // 大きくくっきり見える寿司アイコン＆ネタ名！
         ctx.save(); ctx.rotate(mid + Math.PI / 2);
         if (isSpMode) {
           if (occ) {
-            ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.font = "800 18px sans-serif"; ctx.textAlign = "center";
-            ctx.fillText("済", 0, -R_INNER - 46);
+            ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.font = "900 20px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("済", 0, -R_INNER - 58);
           } else {
             const spInfo = GS.SP_POCKET_TYPES[content] || GS.SP_POCKET_TYPES.gag;
-            if (content !== "gag") ctx.drawImage(GS.SushiArt.getCanvas(content), -28, -R_INNER - 86, 56, 56);
-            ctx.fillStyle = spInfo.text; ctx.font = "900 " + (spInfo.short.length >= 3 ? "18px" : "22px") + " sans-serif";
-            ctx.textAlign = "center"; ctx.fillText(spInfo.short, 0, -R_INNER - 16);
+            if (content !== "gag") ctx.drawImage(GS.SushiArt.getCanvas(content), -32, -R_INNER - 110, 64, 64);
+            ctx.fillStyle = spInfo.text;
+            ctx.font = "900 " + (spInfo.short.length >= 4 ? "17px" : "22px") + " sans-serif";
+            ctx.textAlign = "center"; ctx.fillText(spInfo.short, 0, -R_INNER - 24);
           }
         } else {
-          ctx.drawImage(GS.SushiArt.getCanvas(content), -30, -R_INNER - 92, 60, 60);
+          ctx.drawImage(GS.SushiArt.getCanvas(content), -36, -R_INNER - 118, 72, 72);
           const lbl = content === "oyaji_sp" ? "おやじSP" : (GS.NETA_MAP[content] ? GS.NETA_MAP[content].short : "");
-          ctx.font = "900 " + (lbl.length >= 4 ? "14px" : "17px") + " sans-serif"; ctx.textAlign = "center";
-          ctx.fillStyle = content === "oyaji_sp" ? "#fff49e" : ((this.netaCounts[content] || 1) === 1 ? "#ffe27a" : "#f8f0e0");
-          ctx.fillText(lbl, 0, -R_INNER - 14);
+          ctx.font = "900 " + (lbl.length >= 4 ? "18px" : "21px") + " sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(lbl, 0, -R_INNER - 22);
         }
         ctx.restore();
 
@@ -620,27 +643,28 @@
         const mid = (fm.pocketIdx + 0.5) * SECTOR_ANG;
         ctx.save(); ctx.translate(Math.cos(mid) * (R_INNER + 42), Math.sin(mid) * (R_INNER + 42)); ctx.rotate(-this.wheelAngle);
         ctx.fillStyle = GS.PLAYER_THEMES[fm.playerIdx] ? GS.PLAYER_THEMES[fm.playerIdx].color : "#52f0ff";
-        ctx.beginPath(); ctx.arc(0, 0, 17, 0, TWO_PI); ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 19, 0, TWO_PI); ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.fillStyle = "#180c00"; ctx.font = "900 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText("FREE", 0, 1); ctx.restore();
       });
       ctx.restore();
 
-      const domeG = ctx.createRadialGradient(CX - 35, CY - 40, 18, CX, CY, R_INNER);
+      // スリム中央ドーム
+      const domeG = ctx.createRadialGradient(CX - 30, CY - 34, 16, CX, CY, R_INNER);
       if (this.spBoard) { domeG.addColorStop(0, "#ff5068"); domeG.addColorStop(0.55, "#9c0e22"); domeG.addColorStop(1, "#3d040d"); }
       else { domeG.addColorStop(0, "#4e2816"); domeG.addColorStop(0.6, "#241109"); domeG.addColorStop(1, "#120804"); }
       ctx.beginPath(); ctx.arc(CX, CY, R_INNER, 0, TWO_PI); ctx.fillStyle = domeG; ctx.fill();
-      ctx.lineWidth = 8; ctx.strokeStyle = this.spBoard ? "#ffe46e" : "#d49b35"; ctx.stroke();
+      ctx.lineWidth = 7; ctx.strokeStyle = this.spBoard ? "#ffe46e" : "#d49b35"; ctx.stroke();
 
       ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      if (centerStatus && centerStatus.showOyaji) ctx.drawImage(GS.SushiArt.getCanvas("oyaji_sp"), CX - 54, CY - 122, 108, 108);
-      ctx.fillStyle = "#ffe58a"; ctx.font = "900 31px sans-serif";
-      ctx.fillText((centerStatus && centerStatus.title) || "ガッポリすし", CX, CY + (centerStatus && centerStatus.showOyaji ? 28 : -28));
-      ctx.fillStyle = "#f2f8ff"; ctx.font = "800 21px sans-serif";
-      ctx.fillText((centerStatus && centerStatus.sub) || "お皿を注文しよう！", CX, CY + (centerStatus && centerStatus.showOyaji ? 66 : 16));
+      if (centerStatus && centerStatus.showOyaji) ctx.drawImage(GS.SushiArt.getCanvas("oyaji_sp"), CX - 48, CY - 108, 96, 96);
+      ctx.fillStyle = "#ffe58a"; ctx.font = "900 28px sans-serif";
+      ctx.fillText((centerStatus && centerStatus.title) || "ガッポリすし", CX, CY + (centerStatus && centerStatus.showOyaji ? 22 : -28));
+      ctx.fillStyle = "#f2f8ff"; ctx.font = "800 20px sans-serif";
+      ctx.fillText((centerStatus && centerStatus.sub) || "注文してね", CX, CY + (centerStatus && centerStatus.showOyaji ? 58 : 14));
       if (centerStatus && centerStatus.extra) {
-        ctx.fillStyle = "#88ecff"; ctx.font = "900 19px sans-serif";
-        ctx.fillText(centerStatus.extra, CX, CY + (centerStatus && centerStatus.showOyaji ? 102 : 60));
+        ctx.fillStyle = "#88ecff"; ctx.font = "900 18px sans-serif";
+        ctx.fillText(centerStatus.extra, CX, CY + (centerStatus && centerStatus.showOyaji ? 90 : 54));
       }
       ctx.restore();
 
@@ -673,7 +697,7 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TWO_PI); ctx.fill();
       ctx.strokeStyle = isGold ? "#fff5b8" : "rgba(255,255,255,0.75)"; ctx.lineWidth = 2; ctx.stroke();
       if (num) {
-        ctx.fillStyle = isGold ? "#3b1c00" : "#122030"; ctx.font = "900 18px sans-serif";
+        ctx.fillStyle = isGold ? "#3b1c00" : "#122030"; ctx.font = "900 20px sans-serif";
         ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(isGold ? "EX" : String(num), x, y + 1);
       }
       ctx.restore();

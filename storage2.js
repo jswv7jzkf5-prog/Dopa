@@ -91,8 +91,7 @@
         totalBingos: 0,
         bestWin: 0,
         spCount: 0,
-        ryoCount: 0,
-        tairyoCount: 0,
+        bonusWins: 0,
         puddingWins: 0,
         jpWins: 0
       },

@@ -168,30 +168,10 @@
       });
       this.vibrate([80, 40, 80, 40, 160]);
     },
-    playFishingStart(isTairyo) {
-      taiko(0, true); clapper(0.14);
-      if (isTairyo) {
-        taiko(0.24, true); clapper(0.36); clapper(0.48);
-        [523.25, 659.25, 783.99, 1046.5, 1567.98].forEach((f, i) => tone(f, f * 1.02, 0.35, "triangle", 0.13, 0.25 + i * 0.055));
-      } else {
-        [440, 587.33, 659.25, 880].forEach((f, i) => tone(f, f, 0.26, "triangle", 0.11, 0.16 + i * 0.06));
-      }
-    },
-    playHookShot() {
-      tone(620, 240, 0.09, "triangle", 0.09);
-      noise("bandpass", 1500, 1.5, 0.06, 0.06);
-    },
-    playNetCast() {
-      noise("bandpass", 920, 0.9, 0.18, 0.13);
-      tone(340, 160, 0.15, "sine", 0.11);
-    },
-    playFishCatch(isReachNeta) {
-      tone(980, 1380, 0.11, "sine", 0.10);
-      if (isReachNeta) {
-        taiko(0.02, false);
-        tone(1046.5, 1568, 0.22, "triangle", 0.14, 0.05);
-        this.vibrate([25, 15, 45]);
-      }
+    playOyajiBonus() {
+      taiko(0, false); clapper(0.08);
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, f * 1.01, 0.28, "triangle", 0.13, 0.06 + i * 0.055));
+      this.vibrate([30, 20, 50]);
     },
     playCoinCascade(count) {
       const n = Math.min(12, Math.max(3, Math.ceil((count || 20) / 25)));
