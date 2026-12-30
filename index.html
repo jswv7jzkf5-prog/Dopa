@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#031224" />
-  <title>フィッシュハンター Web</title>
+  <title>フィッシュハンター Web DX</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -15,16 +15,18 @@
     <div id="stageFrame" class="stage-frame">
       <canvas id="gameCanvas" width="1280" height="720" aria-label="フィッシュハンター ゲーム画面"></canvas>
 
-      <!-- 上部スリムHUD -->
+      <!-- 上部HUD（タップしやすい大きめボタン設計） -->
       <header id="hudTop" class="hud-top">
         <div class="hud-left-group">
           <div class="medal-badge" aria-live="polite">
             <span class="coin-icon" aria-hidden="true"></span>
-            <span class="medal-label">MEDAL</span>
-            <span id="medalValue" class="medal-value">500</span>
+            <div class="medal-text-wrap">
+              <span class="medal-label">MEDAL</span>
+              <span id="medalValue" class="medal-value">500</span>
+            </div>
           </div>
-          <button id="refillBtn" class="hud-pill refill-pill hidden" type="button" title="メダル不足時に無料補充">
-            +300 補充
+          <button id="refillBtn" class="hud-btn refill-pill hidden" type="button" title="メダル不足時に無料補充">
+            +300補充
           </button>
         </div>
 
@@ -40,21 +42,21 @@
 
         <div class="hud-right-group">
           <button id="autoFireBtn" class="hud-btn" type="button" aria-pressed="false" title="オート連射切替">
-            連射 <span id="autoFireState" class="btn-state">OFF</span>
+            連射<span id="autoFireState" class="btn-state">OFF</span>
           </button>
           <button id="lockOnBtn" class="hud-btn" type="button" aria-pressed="false" title="ロックオン切替 (L)">
-            ロック <span id="lockOnState" class="btn-state">OFF</span>
+            ロック<span id="lockOnState" class="btn-state">OFF</span>
           </button>
-          <button id="encyclopediaBtn" class="hud-btn" type="button" title="全30種の魚図鑑">
-            図鑑 <span id="dexCount" class="btn-count">0/30</span>
+          <button id="encyclopediaBtn" class="hud-btn" type="button" title="全50種の海洋生物図鑑">
+            図鑑<span id="dexCount" class="btn-count">0/50</span>
           </button>
-          <button id="settingsBtn" class="hud-btn icon-btn" type="button" title="設定">
-            設定
+          <button id="settingsBtn" class="hud-btn" type="button" title="設定・統計">
+            ⚙ 設定
           </button>
         </div>
       </header>
 
-      <!-- 縦画面推奨ガイド（操作を完全にはロックしない控えめバナー） -->
+      <!-- 縦画面推奨ガイド -->
       <div id="portraitHint" class="portrait-hint" aria-hidden="true">
         <div class="portrait-hint-inner">
           <span class="rotate-icon" aria-hidden="true">↻</span>
@@ -62,63 +64,82 @@
         </div>
       </div>
 
-      <!-- 凍結・レーザーなどの状態チップ -->
+      <!-- 状態チップ（コンボ / フィーバー / 氷結 / レーザー待機） -->
       <div id="statusChips" class="status-chips">
+        <div id="feverChip" class="status-chip fever-chip hidden">
+          ★ FEVER TIME <span id="feverTimerText">20.0s</span>
+        </div>
+        <div id="comboChip" class="status-chip combo-chip hidden">
+          <span id="comboCountText">2</span> COMBO!
+        </div>
         <div id="freezeChip" class="status-chip freeze-chip hidden">
           ❄ 氷結中 <span id="freezeTimerText">5.0s</span>
         </div>
         <div id="laserReadyChip" class="status-chip laser-chip hidden">
-          ⚡ レーザー発射待機中！狙ってタップ
+          ⚡ レーザー照準中！タップで発射
         </div>
       </div>
 
-      <!-- 下部コントロールHUD -->
+      <!-- 下部コントロールHUD（押しやすい大型レイアウト） -->
       <div id="hudBottom" class="hud-bottom">
-        <!-- 左下：貫通レーザーゲージ -->
+        <!-- 左下：10000%チャージ貫通レーザー＋消費モード切替 -->
         <div class="laser-panel">
-          <button id="laserBtn" class="laser-btn" type="button" disabled title="ゲージ100%で極太貫通レーザー発射">
-            <span class="laser-title">LASER</span>
+          <button id="laserBtn" class="laser-btn" type="button" disabled title="100%以上で発射可能（最大10,000%）">
+            <div class="laser-head">
+              <span class="laser-title">LASER</span>
+              <span id="laserTierTag" class="laser-tier-tag">チャージ中</span>
+            </div>
             <div class="laser-track">
               <div id="laserBarFill" class="laser-fill" style="width:0%"></div>
             </div>
-            <span id="laserPctText" class="laser-pct">0%</span>
+            <div class="laser-foot">
+              <span id="laserHintText" class="laser-hint">100%で発射</span>
+              <span id="laserPctText" class="laser-pct">0%</span>
+            </div>
+          </button>
+          <button id="laserModeBtn" class="laser-mode-btn" type="button" title="消費モード切替（全ツッパ / 100%小出し）">
+            <span class="mode-k">消費</span>
+            <span id="laserModeText" class="mode-v">全消費</span>
           </button>
         </div>
 
-        <!-- 中央：砲台両脇 BET - / + -->
+        <!-- 中央：砲台両脇の大型 BET - / + -->
         <div class="bet-controls">
           <button id="betMinusBtn" class="bet-btn" type="button" aria-label="BETを下げる">−</button>
           <div class="bet-display">
-            <span class="bet-caption">BET</span>
-            <span id="betValue" class="bet-value">5</span>
+            <span class="bet-caption">BET / 網サイズ</span>
+            <div class="bet-val-row">
+              <span id="betValue" class="bet-value">5</span>
+              <span id="netSizeText" class="net-size-chip">網62</span>
+            </div>
           </div>
           <button id="betPlusBtn" class="bet-btn" type="button" aria-label="BETを上げる">＋</button>
         </div>
 
-        <!-- 右下：ミニ操作ヒント / ミュート -->
+        <!-- 右下：ミュート（大きめ）＆ PCヒント -->
         <div class="bottom-right-panel">
           <button id="muteQuickBtn" class="hud-btn mute-quick-btn" type="button" aria-pressed="false" title="サウンド切替">
-            🔊 ON
+            🔊 音ON
           </button>
-          <div class="hotkey-hint">Space:撃つ / Q,E:BET / L:ロック</div>
+          <div class="hotkey-hint">Space:撃つ / Q,E:BET / L:ロック / Z:レーザー</div>
         </div>
       </div>
 
       <!-- タイトル・音声アンロックオーバーレイ -->
       <div id="titleOverlay" class="title-overlay">
         <div class="title-card">
-          <div class="title-sub">ARCADE MEDAL GAME</div>
+          <div class="title-sub">ARCADE MEDAL GAME DX</div>
           <h1 class="title-logo">フィッシュハンター</h1>
           <p class="title-desc">
-            全5ステージ × 3段階ウェーブ × 全30種の海洋生物。<br />
-            大物を仕留めて豪華サスペンスルーレットを回そう！
+            配当は常に等倍！BETを上げるほど<strong>巨大ネット＆捕獲率</strong>が激増。<br />
+            全5ステージ × 縦横無尽の<strong>全50種</strong> × 最大<strong>10,000%</strong>レーザー！
           </p>
           <div class="title-meta-row">
             <span>所持メダル: <strong id="titleMedalText">500</strong></span>
-            <span>発見図鑑: <strong id="titleDexText">0 / 30</strong></span>
+            <span>発見図鑑: <strong id="titleDexText">0 / 50</strong></span>
           </div>
           <button id="startBtn" class="start-btn" type="button">ゲームスタート</button>
-          <div class="title-note">※スタート押下で音声エンジンが有効になります（設定から消音可）</div>
+          <div class="title-note">※スタート押下で音声が有効になります（いつでも消音OK）</div>
         </div>
       </div>
 
@@ -133,12 +154,24 @@
             <div class="setting-row">
               <div>
                 <div class="setting-label">還元率（RTPモード）</div>
-                <div class="setting-sub">長期的な捕獲期待値バランス</div>
+                <div class="setting-sub">1匹あたりの捕獲確率バランス</div>
               </div>
               <div class="segmented" id="rtpGroup">
                 <button type="button" data-rtp="hard">激辛 85%</button>
                 <button type="button" data-rtp="normal">標準 92%</button>
                 <button type="button" data-rtp="sweet">甘口 105%</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">捕獲確率ポップアップ表示</div>
+                <div class="setting-sub">網が当たった魚に出る％表示</div>
+              </div>
+              <div class="segmented" id="probGroup">
+                <button type="button" data-prob="all">すべて</button>
+                <button type="button" data-prob="midboss">中型・大物</button>
+                <button type="button" data-prob="off">OFF</button>
               </div>
             </div>
 
@@ -195,8 +228,23 @@
                 <span id="statTotalCaught" class="stat-v">0</span>
               </div>
               <div class="stat-box">
+                <span class="stat-k">最大コンボ</span>
+                <span id="statMaxCombo" class="stat-v">0</span>
+              </div>
+            </div>
+
+            <div class="stats-grid stats-sub">
+              <div class="stat-box">
                 <span class="stat-k">到達ステージ</span>
                 <span id="statVisitedStages" class="stat-v">1 / 5</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-k">発見図鑑</span>
+                <span id="statDexProgress" class="stat-v">0 / 50</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-k">レーザー蓄積</span>
+                <span id="statLaserCharge" class="stat-v">0%</span>
               </div>
             </div>
 
@@ -208,22 +256,22 @@
         </div>
       </div>
 
-      <!-- 全30種 魚図鑑モーダル -->
+      <!-- 全50種 魚図鑑モーダル -->
       <div id="encyclopediaModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dexTitle">
         <div class="modal-panel dex-panel">
           <div class="modal-header">
             <div>
-              <h2 id="dexTitle">海洋生物図鑑（全30種）</h2>
-              <div id="dexSummaryText" class="dex-summary">発見 0 / 30 ・ 総捕獲 0</div>
+              <h2 id="dexTitle">海洋生物図鑑（全50種）</h2>
+              <div id="dexSummaryText" class="dex-summary">発見 0 / 50 ・ 総捕獲 0</div>
             </div>
             <button id="closeDexBtn" class="modal-close" type="button" aria-label="閉じる">✕</button>
           </div>
           <div class="dex-tabs" id="dexTabs" role="tablist">
-            <button type="button" class="dex-tab active" data-cat="all">すべて (30)</button>
-            <button type="button" class="dex-tab" data-cat="small">小魚 (11)</button>
-            <button type="button" class="dex-tab" data-cat="medium">中型 (10)</button>
-            <button type="button" class="dex-tab" data-cat="boss">大物 (6)</button>
-            <button type="button" class="dex-tab" data-cat="special">特殊 (3)</button>
+            <button type="button" class="dex-tab active" data-cat="all">すべて (50)</button>
+            <button type="button" class="dex-tab" data-cat="small">小魚 (17)</button>
+            <button type="button" class="dex-tab" data-cat="medium">中型 (16)</button>
+            <button type="button" class="dex-tab" data-cat="boss">大物 (11)</button>
+            <button type="button" class="dex-tab" data-cat="special">特殊 (6)</button>
           </div>
           <div id="dexGrid" class="dex-grid"></div>
         </div>
@@ -233,7 +281,7 @@
       <div id="confirmResetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="modal-panel confirm-panel">
           <h3>セーブデータを初期化しますか？</h3>
-          <p>メダル・図鑑・最高記録がすべてリセットされ、初期500枚に戻ります。</p>
+          <p>メダル・図鑑・レーザー蓄積・最高記録がすべてリセットされ、初期500枚に戻ります。</p>
           <div class="confirm-actions">
             <button id="cancelResetBtn" class="action-btn secondary" type="button">やめる</button>
             <button id="confirmResetBtn" class="action-btn danger" type="button">初期化する</button>
